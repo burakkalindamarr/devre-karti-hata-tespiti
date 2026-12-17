@@ -1,0 +1,9 @@
+# Devre kartı hata tespiti
+
+Dijital Görüntü Çözümleme dersi için hazırladığım bu projede, sağlam bir devre kartıyla kontrol edilecek kartı karşılaştırarak hatalı bölgeleri bulmayı amaçlıyorum.
+
+Önce iki görüntü arasındaki farkı çıkarıp eşikleme ve morfolojik işlemlerle küçük gürültüleri temizleyeceğim. Ardından işaretlenen bölgelerdeki hata türünü bir sinir ağıyla tahmin edeceğim.
+
+## Veri seti
+
+[DeepPCB](https://github.com/tangsanli5201/DeepPCB) veri setinde her örnek için bir referans görüntüsü, bir kontrol görüntüsü ve hataların yerlerini gösteren bir metin dosyası var. Veri seti araştırma amaçlı kullanıma açık. Görüntüleri bu depoya eklemiyorum.
