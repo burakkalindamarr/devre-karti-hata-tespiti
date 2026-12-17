@@ -18,3 +18,22 @@ python veri_indir.py
 ```
 
 İlk çalıştırmada yaklaşık 87 MB boyutunda bir arşiv indirilir. Görüntüler ve etiketler `veri/PCBData` klasörüne çıkarılır. Aynı komutu tekrar çalıştırınca mevcut dosyalar korunur.
+
+## Veriyi hazırlama
+
+```bash
+python veri_hazirla.py
+```
+
+Kod, 640 × 640 piksellik görüntüleri okuyup her hata kutusunun kartın sınırları içinde kaldığını ve sınıf numarasının 1–6 arasında olduğunu kontrol eder. Kart numaraları başında sıfır içerebildiği için CSV dosyalarını okurken `no` sütununu metin olarak kullanın.
+
+| Küme | Görüntü çifti | Etiketli hata | Dosya |
+|---|---:|---:|---|
+| Eğitim | 800 | 5.338 | `veri/egitim.csv` |
+| Doğrulama | 200 | 1.535 | `veri/dogrulama.csv` |
+| Test | 500 | 3.140 | `veri/test.csv` |
+| **Toplam** | **1.500** | **10.013** | |
+
+DeepPCB'nin test listesini olduğu gibi bıraktım. Eğitim ve doğrulama listesindeki `group00041` grubunu doğrulama için ayırdım. Böylece bu gruptaki benzer örnekler eğitim ve doğrulama arasında dağılmadı. Ayrıca kümeler arasında aynı görüntünün tekrarlanmadığını piksel değerleri üzerinden kontrol ettim.
+
+Hata konumları ve türleri `veri/etiketler.csv` dosyasına yazılır. Tablodaki sayılar veri setindeki etiketlerden gelir. Model henüz eğitilmedi.
