@@ -1,0 +1,18 @@
+# Veri ve üretilen dosyalar
+/veri/
+/modeller/
+/sonuclar/
+*.keras
+*.h5
+
+# Yerel ayarlar
+.DS_Store
+.env
+.env.*
+.venv/
+__pycache__/
+*.py[cod]
+.ipynb_checkpoints/
+.vscode/
+.idea/
+.streamlit/secrets.toml
