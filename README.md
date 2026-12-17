@@ -37,3 +37,9 @@ Kod, 640 × 640 piksellik görüntüleri okuyup her hata kutusunun kartın sın�
 DeepPCB'nin test listesini olduğu gibi bıraktım. Eğitim ve doğrulama listesindeki `group00041` grubunu doğrulama için ayırdım. Böylece bu gruptaki benzer örnekler eğitim ve doğrulama arasında dağılmadı. Ayrıca kümeler arasında aynı görüntünün tekrarlanmadığını piksel değerleri üzerinden kontrol ettim.
 
 Hata konumları ve türleri `veri/etiketler.csv` dosyasına yazılır. Tablodaki sayılar veri setindeki etiketlerden gelir. Model henüz eğitilmedi.
+
+## Örnek inceleme
+
+[Veri inceleme defterinde](veri_inceleme.ipynb) altı hata türünün eğitim kümesinde kaç kez görüldüğünü gösteren grafik var. Bir görüntü çiftinde ortalama 6,67 hata işaretlenmiş.
+
+Kartları yan yana görmek için defteri Jupyter'da açıp kurulum yaptığınız Python ortamını seçin. Son hücredeki `sira` değerini 0 ile 799 arasında değiştirerek başka bir örneğe bakabilirsiniz. Turuncu çerçeveler DeepPCB'nin işaretlediği hata bölgelerini gösterir.
