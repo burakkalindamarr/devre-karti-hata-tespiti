@@ -4,6 +4,8 @@ Dijital Görüntü Çözümleme dersi için hazırladığım bu projede, sağlam
 
 İki görüntü arasındaki farkı OpenCV ile çıkarıp şüpheli bölgeleri kutu içine alıyorum. Daha sonra bir evrişimli sinir ağı (CNN) her kutudaki hata türünü tahmin ediyor.
 
+**Test sonucu** · 500 kart çiftindeki 3.140 hatanın 2.765'ini doğru yerde ve doğru türde buldum. Sistemin F1 skoru %84,75 oldu. [Grafikler ve hata analizi](performans.ipynb)
+
 ## Veri seti
 
 [DeepPCB](https://github.com/tangsanli5201/DeepPCB) veri setinde her örnek için bir referans görüntüsü, bir kontrol görüntüsü ve hataların yerlerini gösteren bir metin dosyası var. Veri seti araştırma amaçlı kullanıma açık. Görüntüleri bu depoya eklemiyorum.
@@ -62,7 +64,7 @@ Tahmin ve etiket kutularının kesişim alanını birleşim alanına böldüm (I
 | Açılma sonrası | 1.488 | 132 | 47 | %94,33 |
 | Kapanma sonrası | 1.490 | 63 | 45 | %96,50 |
 
-Açılma ve kapanma sonrasında 604 yanlış alarm elendi ama 37 ek bölge kaçtı. Sonuçlar ayarları seçerken kullandığım 200 doğrulama çiftine ait. 500 test çifti son değerlendirme için ayrıldı.
+Açılma ve kapanma sonrasında 604 yanlış alarm elendi ama 37 ek bölge kaçtı. Sonuçlar ayarları seçerken kullandığım 200 doğrulama çiftine ait. 500 test çiftini ayar seçiminde kullanmadım.
 
 Kart bazında sonuçlar `sonuclar/dogrulama.csv` dosyasına yazılır. Örnek kontrolleri veri seti olmadan da `python -m unittest -v` ile çalıştırabilirsiniz.
 
@@ -98,10 +100,43 @@ Her kutu için sağlam karttan, kontrol kartından ve mutlak farktan birer parç
 
 OpenCV 45 bölgeyi kaçırdı. CNN eşleşen 4 bölgenin türünü yanlış bildi. Ayrıca 63 kutu hiçbir etiketle eşleşmedi. Ağın bir “hata yok” sınıfı olmadığı için bu 63 kutuya da birer tür atadı. Yüksek softmax puanı tahminin doğru olduğunu garanti etmiyor.
 
-Bu sayılar doğrulama kümesindeki bir eğitim çalışmasına ait. 500 test kartını son değerlendirme için ayırdım.
+Bu sayılar doğrulama kümesindeki bir eğitim çalışmasına ait. Test sonuçlarını doğrulama sonuçlarından ayrı hesapladım.
 
 ## Örnek inceleme
 
 [Veri inceleme defterinde](veri_inceleme.ipynb) altı hata türünün eğitim kümesinde kaç kez görüldüğünü gösteren grafik var. Bir görüntü çiftinde ortalama 6,67 hata işaretlenmiş.
 
 Kartları yan yana görmek için defteri Jupyter'da açıp kurulum yaptığınız Python ortamını seçin. Son hücredeki `sira` değerini 0 ile 799 arasında değiştirerek başka bir örneğe bakabilirsiniz. Turuncu çerçeveler DeepPCB'nin işaretlediği hata bölgelerini gösterir.
+
+## Bağımsız test sonuçları
+
+DeepPCB'nin 500 test çiftini 15. turdaki kayıtlı modelle değerlendirdim. OpenCV ayarlarını değiştirmedim. Bir tahmini doğru saymak için kutunun bir etiketle eşleşmesi (IoU ≥ 0,50) ve hata türünün doğru olması gerekiyor.
+
+| Ölçüm | Sonuç |
+|---|---:|
+| Konumu verilen kutularda CNN doğruluğu | %99,01 |
+| Yalnızca OpenCV konum F1 skoru | %85,82 |
+| Konum ve tür birlikte değerlendirildiğinde kesinlik | %81,68 |
+| Konum ve tür birlikte değerlendirildiğinde duyarlılık | %88,06 |
+| Genel F1 skoru | %84,75 |
+| Altı hata türünün F1 ortalaması | %85,69 |
+
+OpenCV 3.385 kutu buldu. 585 kutu eşleşmedi ve 340 etiketli bölge kaçtı. Eşleşen 2.800 bölgenin 35'inde CNN türü yanlış tahmin etti. Bu 35 bölgenin her biri yanlış tahmin edilen tür için bir yanlış pozitif, gerçek tür için bir yanlış negatif sayıldı.
+
+En yüksek F1 fazladan bakırda (%97,95), en düşük F1 kenar oyuğunda (%70,62) çıktı. 500 kartın 226'sında tüm hatalar doğru bulundu ve fazladan kutu çıkmadı. Testteki her kartta hata etiketi olduğu için bu sonuç sağlam kartları ayırma başarısını göstermiyor.
+
+### Analizi çalıştırma
+
+Veriyi hazırlayıp modeli eğittikten sonra proje klasöründe aşağıdaki komutları çalıştırın.
+
+```bash
+python performans.py
+python grafikler.py
+```
+
+[Performans defterinde](performans.ipynb) eğitim eğrileri, hata dağılımı, karışıklık matrisi ve aşamalara göre sonuçlar yer alıyor. Örnek kart görüntülerini görmek için defteri yerelde çalıştırın.
+
+- `sonuclar/performans/genel.csv` ve `turler.csv` genel ve sınıf bazında sonuçları içerir.
+- `kartlar.csv` her adımda bulunan bölgeleri, `bolgeler.csv` tek tek eşleşmeleri gösterir. 0 kodu eşleşme olmadığını belirtir. Kart numaralarını metin olarak okuyun.
+- `matris.csv` tüm sistemi, `cnn_matrisi.csv` konumu hazır verilen kutulardaki sınıflandırmayı gösterir.
+- Aynı klasörde beş grafik ve kullanılan modelin SHA-256 özeti bulunur.
