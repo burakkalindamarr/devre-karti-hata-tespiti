@@ -2,7 +2,7 @@
 
 Dijital Görüntü Çözümleme dersi için hazırladığım bu projede, sağlam bir devre kartıyla kontrol edilecek kartı karşılaştırarak hatalı bölgeleri bulmayı amaçlıyorum.
 
-İki görüntü arasındaki farkı OpenCV ile çıkarıp şüpheli bölgeleri kutu içine alıyorum. Bu aşamada yalnızca konumu buluyorum. Bir sonraki adımda bu bölgelerdeki hata türünü bir sinir ağıyla tahmin edeceğim.
+İki görüntü arasındaki farkı OpenCV ile çıkarıp şüpheli bölgeleri kutu içine alıyorum. Daha sonra bir evrişimli sinir ağı (CNN) her kutudaki hata türünü tahmin ediyor.
 
 ## Veri seti
 
@@ -36,7 +36,7 @@ Kod, 640 × 640 piksellik görüntüleri okuyup her hata kutusunun kartın sın�
 
 DeepPCB'nin test listesini olduğu gibi bıraktım. Eğitim ve doğrulama listesindeki `group00041` grubunu doğrulama için ayırdım. Böylece bu gruptaki benzer örnekler eğitim ve doğrulama arasında dağılmadı. Ayrıca kümeler arasında aynı görüntünün tekrarlanmadığını piksel değerleri üzerinden kontrol ettim.
 
-Hata konumları ve türleri `veri/etiketler.csv` dosyasına yazılır. Tablodaki sayılar veri setindeki etiketlerden gelir. Model henüz eğitilmedi.
+Hata konumları ve türleri `veri/etiketler.csv` dosyasına yazılır. Tablodaki sayılar veri setindeki etiketlerden gelir.
 
 ## Kart üzerinde hata arama
 
@@ -48,7 +48,7 @@ Kart numarasını `egitim.csv` veya `dogrulama.csv` içinden seçin. Kod iki gö
 
 [Hata tespiti defterinde](hata_tespiti.ipynb) işlemleri adım adım gösterdim. Bu yöntem, aynı ölçekte ve hizalanmış kartlar için hazırlandı. 640 × 640 piksel görüntülerde mutlak farkın 5 × 5 komşuluk ortalamasını alıp 190 ile eşikledim. 3 × 3 çekirdekle açılma ince izleri temizledi. 21 × 21 çekirdekle kapanma yakın parçaları birleştirdi. Her kutuya çevreden 13 piksel pay ekledim.
 
-## Doğrulama sonuçları
+## Konum doğrulama sonuçları
 
 ```bash
 python dogrula.py
@@ -65,6 +65,40 @@ Tahmin ve etiket kutularının kesişim alanını birleşim alanına böldüm (I
 Açılma ve kapanma sonrasında 604 yanlış alarm elendi ama 37 ek bölge kaçtı. Sonuçlar ayarları seçerken kullandığım 200 doğrulama çiftine ait. 500 test çifti son değerlendirme için ayrıldı.
 
 Kart bazında sonuçlar `sonuclar/dogrulama.csv` dosyasına yazılır. Örnek kontrolleri veri seti olmadan da `python -m unittest -v` ile çalıştırabilirsiniz.
+
+## Hata türünü tahmin etme
+
+Veriyi hazırladıktan sonra aşağıdaki komutları sırasıyla çalıştırın.
+
+```bash
+python model_egit.py
+python siniflandir.py 00041000
+python cnn_dogrula.py
+```
+
+1. Eğitim kodu, doğrulama kaybı en düşük modeli `modeller/kart_cnn.keras` dosyasına kaydeder. Eğitim geçmişi `sonuclar/egitim.csv` dosyasındadır. Model dosyası yerelde kalır. Depoyu ilk kez indirdiğinizde modeli eğitmeniz gerekir.
+2. İkinci komut bir kartı analiz eder. Numaralı görüntüyü ve tahminleri `sonuclar/00041000/` içinde `tahminler.png` ve `tahminler.csv` olarak kaydeder.
+3. Son komut, 200 doğrulama kartının sonuçlarını `sonuclar/cnn_dogrulama.csv` dosyasına yazar.
+
+[CNN defterinde](cnn.ipynb) modelin girişini, örnek bir kartı ve yanlış sınıflandırılan bir bölgeyi inceledim.
+
+### Model nasıl çalışıyor?
+
+Her kutu için sağlam karttan, kontrol kartından ve mutlak farktan birer parça alıyorum. Bu üç kanalı 32 × 32 piksele getiriyorum. Model değerleri 255'e bölüyor. Üç evrişim bloğunda 16, 32 ve 64 filtre, ReLU ve max pooling var. Son katman altı hata türü için birer puan üretiyor.
+
+800 eğitim kartındaki 5.338 etiketli bölgeye, OpenCV'nin bu kartlarda bulduğu 4.753 farklı kırpımı ekledim. Bu ek örneklerin her biri bir etiketle en az 0,50 IoU ile eşleşti. Doğrulama görüntülerini eğitime katmadım. Eğitim 20 tur sürdü. En düşük doğrulama kaybına 15. turda ulaştım.
+
+### Doğrulamada ne buldum?
+
+| Ölçüm | Doğru / toplam | Oran |
+|---|---:|---:|
+| Konumu hazır verilen bölgelerde doğru tür | 1.533 / 1.535 | %99,87 |
+| OpenCV'nin doğru konumlandırdığı bölgelerde doğru tür | 1.486 / 1.490 | %99,73 |
+| Tüm etiketler içinde hem konumu hem türü doğru bulunanlar | 1.486 / 1.535 | %96,81 |
+
+OpenCV 45 bölgeyi kaçırdı. CNN eşleşen 4 bölgenin türünü yanlış bildi. Ayrıca 63 kutu hiçbir etiketle eşleşmedi. Ağın bir “hata yok” sınıfı olmadığı için bu 63 kutuya da birer tür atadı. Yüksek softmax puanı tahminin doğru olduğunu garanti etmiyor.
+
+Bu sayılar doğrulama kümesindeki bir eğitim çalışmasına ait. 500 test kartını son değerlendirme için ayırdım.
 
 ## Örnek inceleme
 

@@ -77,10 +77,13 @@ def isaretle(kontrol, kutular):
     sonuc = cv2.cvtColor(kontrol, cv2.COLOR_GRAY2BGR)
     for no, (x1, y1, x2, y2) in enumerate(kutular, start=1):
         cv2.rectangle(sonuc, (x1, y1), (x2 - 1, y2 - 1), (38, 60, 230), 3)
-        konum = (x1, y1 - 6 if y1 >= 20 else y1 + 16)
-        for renk, kalinlik in [((255, 255, 255), 4), ((0, 0, 160), 2)]:
-            cv2.putText(sonuc, str(no), konum, cv2.FONT_HERSHEY_SIMPLEX,
-                        0.55, renk, kalinlik, cv2.LINE_AA)
+        # Numaranın her iki kart renginde de okunması için arkasını doldur.
+        sag = x2 - 1
+        sol = max(0, sag - (22 if no < 10 else 31))
+        ust = y1 - 21 if y1 >= 21 else y1
+        cv2.rectangle(sonuc, (sol, ust), (sag, ust + 20), (30, 38, 184), -1)
+        cv2.putText(sonuc, str(no), (sol + 5, ust + 16), cv2.FONT_HERSHEY_SIMPLEX,
+                    0.55, (255, 255, 255), 2, cv2.LINE_AA)
     return sonuc
 
 
