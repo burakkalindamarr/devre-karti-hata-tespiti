@@ -386,6 +386,21 @@ export function Performans({ perf, hata }) {
       )}
       <Istatistik perf={perf} />
       <section className="panel icerik">
+        <h3>Konum tespiti · Klasik yöntem ve filtre</h3>
+        <div className="grid sm:grid-cols-2 gap-4 mt-4">
+          {perf.genel
+            .filter((s) => ['Kapanma sonrası', 'Filtre sonrası'].includes(s.yontem))
+            .map((s) => (
+              <div key={s.yontem}>
+                <b>{s.yontem}</b>
+                <p className="muted mt-1">
+                  {s.FP} yanlış alarm · {s.FN} kaçan bölge · F1 {oran(s.F1, 2)}
+                </p>
+              </div>
+            ))}
+        </div>
+      </section>
+      <section className="panel icerik">
         <div className="mb-6">
           <Sekmeler
             ad="Grafik türü"

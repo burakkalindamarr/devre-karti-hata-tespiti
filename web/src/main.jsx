@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import {
-  ChartNoAxesCombined,
+  ChartNoAxesCombined, FlaskConical,
   ChevronDown,
   ChevronRight,
   ScanSearch,
@@ -19,6 +19,7 @@ import {
 import '@fontsource-variable/inter'
 import '@fontsource-variable/jetbrains-mono'
 import './stil.css'
+import Deney from './Deney'
 import Analiz from './Analiz'
 import YeniAnaliz, { ornekler } from './YeniAnaliz'
 import { Adimlar, Genel, Performans } from './Sayfalar'
@@ -28,6 +29,7 @@ const sayfalar = [
   ['genel', 'Genel bakış', LayoutDashboard],
   ['analiz', 'Kart analizi', ScanLine],
   ['adimlar', 'İşlem adımları', Layers],
+  ['deney','Deney',FlaskConical],
   ['performans', 'Performans', ChartNoAxesCombined],
 ]
 const sayfaAdi = () => sayfalar.find(([k]) => location.hash === '#' + k) || sayfalar[1]
@@ -288,7 +290,7 @@ function Uygulama() {
     ac(mod)
     bildir('')
   }
-  const kartSayfasi = ['analiz', 'adimlar'].includes(sayfa)
+  const kartSayfasi = ['analiz', 'adimlar','deney'].includes(sayfa)
   const modal = ['ornek', 'yukle'].includes(pencere)
   return (
     <>
@@ -333,7 +335,7 @@ function Uygulama() {
             )}
           </div>
           <div className="eylemler">
-            {kartSayfasi && <Rapor data={data} />}
+            {kartSayfasi && sayfa!=='deney' && <Rapor data={data} />}
             <button className="btn primary" disabled={bekle} onClick={() => yeni('yukle')}>
               <Plus />
               Yeni analiz
@@ -348,7 +350,7 @@ function Uygulama() {
           </div>
         ) : kartSayfasi ? (
           data ? (
-            sayfa === 'analiz' ? (
+            sayfa === 'deney' ? <Deney data={data} key={data.no}/> : sayfa === 'analiz' ? (
               <Analiz key={data.no} {...{ data, renkli, renklendir }} />
             ) : (
               <Adimlar data={data} />

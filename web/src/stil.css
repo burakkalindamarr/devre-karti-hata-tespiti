@@ -342,3 +342,10 @@ nav a:hover,.icon:enabled:hover,.sekme button:enabled:hover,.zoom button:enabled
 .kutu-kiyas button:is(:hover,[aria-pressed=true]) { color:var(--accent); background:#4de4c110; border-color:#4de4c155 }
 .adim-listesi button { height:clamp(34px,4.5vh,50px) }
 @media(max-width:600px) { .kutu-kiyas button { font-size:11px; padding-inline:6px } }
+.deney-resim { position:relative; width:min(100%,55vh); margin:18px auto }
+.deney-resim svg { position:absolute; inset:0; width:100%; height:100%; cursor:pointer }
+.deney-liste { max-height:52vh; overflow:auto }
+.deney-liste button { display:flex; width:100%; align-items:center; justify-content:space-between; padding:12px 6px; gap:8px; border-top:1px solid var(--line); text-align:left; font-size:13px }
+.deney-liste button:hover,.deney-liste button[aria-pressed=true] { background:#4de4c115 }
+@media(max-width:1150px){nav{gap:12px}nav svg{display:none}}
+@media(max-width:620px){nav a{font-size:10px}nav{gap:8px}}

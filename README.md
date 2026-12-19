@@ -36,6 +36,7 @@ Sonraki açılışlarda proje klasöründe `python uygulama.py` komutunu çalı�
 - **Yeni analiz** için aynı kartın aynı yönde ve ölçekte iki görüntüsü gerekir. Her biri 640 × 640 piksel PNG veya JPEG olmalı. Dosya başına sınır 5 MB. Renkli görünüm yalnızca önizlemedir. Palet simgesiyle analizde kullanılan gri görüntüyü görebilirsiniz.
 - **Bulgular** bölümünde bir satıra tıklayınca aynı bölgenin referans, kontrol ve fark görüntüleri açılır. Model puanı, seçilen türün softmax değeridir. Yanlış alarm olasılığını ölçmez.
 - **İşlem adımları** ara görüntüleri, **Performans** ise ayrı tutulan 500 test kartındaki sonuçları ve eğitim eğrilerini gösterir.
+- **Deney** ekranında örnek kartın gerçek etiketlerini tahminlerle karşılaştırabilirsiniz. Aynı kutu en fazla bir kez eşleşir. Yüklenen kartlarda etiket bulunmadığından histogram ve ayarlar açılır. Eşik, açılma ve kapanma yalnızca deney maskesini değiştirir. Varsayılan ayarlar 170 eşik, kapalı açılma ve 13 × 13 kapanmadır.
 - **Rapor indir** ile yazdırılabilir HTML raporu, CSV tablosu veya işaretli PNG kaydedebilirsiniz. Son beş analiz sekmenin belleğinde tutulur ve sayfa yenilendiğinde silinir.
 
 ### Yüklenen kartları hazırlama

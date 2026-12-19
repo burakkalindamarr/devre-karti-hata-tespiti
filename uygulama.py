@@ -8,7 +8,7 @@ from threading import Lock
 import cv2
 import pandas as pd
 import uvicorn
-from fastapi import FastAPI, HTTPException, UploadFile
+from fastapi import FastAPI, Query, HTTPException, UploadFile
 from fastapi.responses import FileResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 from starlette.middleware.trustedhost import TrustedHostMiddleware
@@ -18,7 +18,8 @@ from arayuz_veri import cift_kontrol, guvenli_oku, liste_oku, rapor_indir
 from goruntu_isleme import SONUCLAR, cift_oku, isaretle, kutulari_bul
 from on_isleme import yuklemeyi_hazirla
 from siniflandir import MODEL, bolgeleri_siniflandir, model_yukle, sonuc_tablosu
-from veri_hazirla import HATALAR
+from veri_hazirla import HATALAR, etiketleri_oku
+from dogrula import eslestir, iou
 
 WEB = Path(__file__).resolve().parent / "web" / "dist"
 PERF = SONUCLAR / "performans"
@@ -113,10 +114,41 @@ def onizleme(no: str):
     return Response(png(cv2.resize(kontrol, (152, 152), interpolation=cv2.INTER_AREA)), media_type="image/png")
 
 
+def karsilastir(bulgular, etiketler):
+    kutular = [b["kutu"] for b in bulgular]
+    esler = eslestir(kutular, etiketler)
+    tahmin = {j: i for i, j in esler.items()}
+    return [dict(kutu=e[:4], ad=HATALAR[e[4]], tur=e[4], indeks=tahmin.get(j),
+                 oran=iou(kutular[tahmin[j]], e) if j in tahmin else 0)
+            for j, e in enumerate(etiketler)]
+
+
+@app.post("/api/deney")
+def deney(fark: UploadFile, esik: int = Query(170, ge=0, le=255),
+          ac: int = Query(0, ge=0, le=5), kapa: int = Query(6, ge=0, le=15)):
+    try:
+        ham = guvenli_oku(fark.file.read(SINIR))
+        cift_kontrol(ham, ham)
+    except ValueError as hata:
+        raise HTTPException(422, str(hata)) from hata
+    ort = cv2.blur(ham, (5, 5))
+    maske = cv2.threshold(ort, esik, 255, cv2.THRESH_BINARY)[1]
+    for islem, r in [(cv2.MORPH_OPEN, ac), (cv2.MORPH_CLOSE, kapa)]:
+        if r:
+            cekirdek = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (2*r+1, 2*r+1))
+            maske = cv2.morphologyEx(maske, islem, cekirdek)
+    return dict(maske=veri_url(maske), adet=len(kutulari_bul(maske)),
+                histogram=cv2.calcHist([ort], [0], None, [256], [0, 256]).ravel().astype(int).tolist())
+
+
 @app.get("/api/kart/{no}")
 def ornek(no: str):
     try:
-        return incele(no, *kart(no))
+        sonuc = incele(no, *kart(no))
+        liste = liste_oku()
+        etiket = liste.loc[liste.no == no, "etiket"].iloc[0]
+        sonuc["gercek"] = karsilastir(sonuc["bulgular"], list(etiketleri_oku(etiket)))
+        return sonuc
     except ValueError as hata:
         raise HTTPException(422, str(hata)) from hata
 
