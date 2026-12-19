@@ -1,0 +1,156 @@
+"""Yerel web arayüzü. python uygulama.py ile başlatılır."""
+from base64 import b64encode
+from functools import lru_cache
+from hashlib import sha256
+from pathlib import Path
+from threading import Lock
+
+import cv2
+import pandas as pd
+import uvicorn
+from fastapi import FastAPI, HTTPException, UploadFile
+from fastapi.responses import FileResponse, JSONResponse, Response
+from fastapi.staticfiles import StaticFiles
+from starlette.middleware.trustedhost import TrustedHostMiddleware
+
+from arayuz_veri import cift_kontrol, guvenli_oku, liste_oku, rapor_indir
+from goruntu_isleme import SONUCLAR, cift_oku, hata_bul, isaretle
+from siniflandir import MODEL, bolgeleri_siniflandir, model_yukle, sonuc_tablosu
+from veri_hazirla import HATALAR
+
+WEB = Path(__file__).resolve().parent / "web" / "dist"
+PERF = SONUCLAR / "performans"
+SINIR = 5 * 1024 * 1024
+kilit = Lock()
+app = FastAPI(title="PCB Vision", docs_url=None, redoc_url=None, openapi_url=None)
+app.add_middleware(TrustedHostMiddleware, allowed_hosts=["127.0.0.1", "localhost", "testserver"])
+
+
+@app.middleware("http")
+async def yerel_istek(istek, sonraki):
+    if istek.method == "POST":
+        kaynak = istek.headers.get("origin")
+        if kaynak and kaynak not in (f"http://{istek.headers['host']}", "http://127.0.0.1:5173"):
+            return JSONResponse({"detail": "Yükleme yalnızca yerel arayüzden yapılabilir."}, 403)
+        boyut = istek.headers.get("content-length", "")
+        if not boyut.isdigit() or int(boyut) > 2 * SINIR + 16384:
+            return JSONResponse({"detail": "Her dosya en fazla 5 MB olabilir."}, 413)
+    yanit = await sonraki(istek)
+    if istek.url.path.startswith("/api/"):
+        yanit.headers["Cache-Control"] = "no-store"
+    return yanit
+
+
+@lru_cache(maxsize=1)
+def ag(surum):
+    # Model diskte değişirse bir sonraki analizde yeniden yüklenir.
+    return model_yukle()
+
+
+def png(resim):
+    return cv2.imencode(".png", resim)[1].tobytes()
+
+
+def veri_url(resim):
+    return "data:image/png;base64," + b64encode(png(resim)).decode("ascii")
+
+
+def kart(no):
+    try:
+        liste = liste_oku()
+    except FileNotFoundError:
+        raise HTTPException(503, "Önce veri_indir.py ve veri_hazirla.py dosyalarını çalıştırın.")
+    secim = liste[liste.no == no]
+    if secim.empty:
+        raise HTTPException(404, "Bu numaraya ait bir örnek yok.")
+    try:
+        return cift_oku(secim.iloc[0])
+    except ValueError:
+        raise HTTPException(503, "Örnek görüntüler okunamadı. Veri klasörünü kontrol edin.")
+
+
+def incele(no, ref, kontrol):
+    cift_kontrol(ref, kontrol)
+    if not MODEL.is_file():
+        raise HTTPException(503, "Model bulunamadı. Önce python model_egit.py komutunu çalıştırın.")
+    kutular, ara = hata_bul(ref, kontrol)
+    if len(kutular) > 250:
+        raise ValueError("Çok sayıda bölge bulundu. Kartların hizasını ve ölçeğini kontrol edin.")
+    with kilit:
+        model = ag(MODEL.stat().st_mtime_ns)
+        puanlar = bolgeleri_siniflandir(model, ref, kontrol, kutular)
+    tablo = sonuc_tablosu(kutular, puanlar)
+    resim = isaretle(kontrol, kutular)
+    rapor = rapor_indir(no, tablo, resim)
+    bulgular = []
+    for s in tablo.itertuples():
+        bulgular.append(dict(id=s.Index, tur=s.tur, ad=s.tahmin, puan=s.puan,
+                             kutu=[s.x1, s.y1, s.x2, s.y2]))
+    goruntuler = {"referans": ref, "kontrol": kontrol, **ara, "sonuc": resim}
+    return dict(no=no, bulgular=bulgular, rapor=b64encode(rapor).decode("ascii"),
+                goruntuler={ad: veri_url(g) for ad, g in goruntuler.items()})
+
+
+@app.get("/api/bilgi")
+def bilgi():
+    try:
+        liste = liste_oku()[["no", "bolum"]].to_dict("records")
+    except FileNotFoundError:
+        liste = []
+    return dict(kartlar=liste, turler=HATALAR, model=MODEL.is_file())
+
+
+@app.get("/api/onizleme/{no}")
+def onizleme(no: str):
+    _, kontrol = kart(no)
+    return Response(png(cv2.resize(kontrol, (152, 152), interpolation=cv2.INTER_AREA)), media_type="image/png")
+
+
+@app.get("/api/kart/{no}")
+def ornek(no: str):
+    try:
+        return incele(no, *kart(no))
+    except ValueError as hata:
+        raise HTTPException(422, str(hata)) from hata
+
+
+@app.post("/api/yukle")
+def yukle(referans: UploadFile, kontrol: UploadFile):
+    try:
+        veriler = [f.file.read(SINIR + 1) for f in (referans, kontrol)]
+        if any(len(v) > SINIR for v in veriler):
+            raise HTTPException(413, "Her dosya en fazla 5 MB olabilir.")
+        ref, son = [guvenli_oku(v) for v in veriler]
+        no = "K-" + sha256(ref.tobytes() + son.tobytes()).hexdigest()[:8].upper()
+        return incele(no, ref, son)
+    except ValueError as hata:
+        raise HTTPException(422, str(hata)) from hata
+
+
+@app.get("/api/performans")
+def performans():
+    try:
+        def tablo(ad):
+            return pd.read_csv(PERF / f"{ad}.csv").to_dict("records")
+
+        kartlar = pd.read_csv(PERF / "kartlar.csv", dtype={"kart": str})
+        egitim = pd.read_csv(SONUCLAR / "egitim.csv")
+        ayni = MODEL.is_file() and (PERF / "model.sha256").read_text().strip() == sha256(MODEL.read_bytes()).hexdigest()
+        return dict(genel=tablo("genel"), turler=tablo("turler"), matris=tablo("matris"),
+                    egitim=egitim.to_dict("records"), sayi=int(kartlar.kart.nunique()), ayni=ayni)
+    except FileNotFoundError:
+        raise HTTPException(503, "Test sonuçları eksik. Önce python performans.py komutunu çalıştırın.")
+
+
+@app.get("/")
+def ana_sayfa():
+    return FileResponse(WEB / "index.html", headers={"Cache-Control": "no-cache"})
+
+
+app.mount("/assets", StaticFiles(directory=WEB / "assets", check_dir=False), name="assets")
+
+
+if __name__ == "__main__":
+    if not (WEB / "index.html").is_file():
+        raise SystemExit("Önce web klasöründe pnpm install ve pnpm build komutlarını çalıştırın.")
+    uvicorn.run(app, host="127.0.0.1", port=5055)

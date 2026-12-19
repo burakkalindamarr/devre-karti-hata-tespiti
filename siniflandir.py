@@ -37,11 +37,15 @@ def model_yukle(yol=MODEL):
 def tahmin_et(model, referans, kontrol):
     """Sadece iki görüntüyü kullanarak konum, sınıf ve softmax puanını bul."""
     kutular, _ = hata_bul(referans, kontrol)
+    return kutular, bolgeleri_siniflandir(model, referans, kontrol, kutular)
+
+
+def bolgeleri_siniflandir(model, referans, kontrol, kutular):
+    """Arayüzde ara görüntülerle birlikte bulunan kutuları yeniden hesaplama."""
     if not kutular:
-        return [], np.empty((0, len(HATALAR)), dtype=np.float32)
+        return np.empty((0, len(HATALAR)), dtype=np.float32)
     bolgeler = [bolge_hazirla(referans, kontrol, kutu) for kutu in kutular]
-    puanlar = model(np.stack(bolgeler), training=False).numpy()
-    return kutular, puanlar
+    return model(np.stack(bolgeler), training=False).numpy()
 
 
 def sonuc_tablosu(kutular, puanlar):

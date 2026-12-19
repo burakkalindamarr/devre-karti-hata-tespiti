@@ -16,3 +16,7 @@ __pycache__/
 .vscode/
 .idea/
 .streamlit/secrets.toml
+
+# Arayüz
+/web/node_modules/
+/web/dist/

@@ -6,6 +6,37 @@ Dijital Görüntü Çözümleme dersi için hazırladığım bu projede, sağlam
 
 **Test sonucu** · 500 kart çiftindeki 3.140 hatanın 2.765'ini doğru yerde ve doğru türde buldum. Sistemin F1 skoru %84,75 oldu. [Grafikler ve hata analizi](performans.ipynb)
 
+## Kart analizi ekranı
+
+PCB Vision ile örnek bir kart seçebilir veya kendi referans ve kontrol görüntülerinizi yükleyebilirsiniz. Arayüzü React ve Tailwind CSS ile hazırladım. FastAPI, görüntüleri bilgisayarda OpenCV ve eğittiğim CNN ile işler.
+
+İlk kurulumda Python 3.10, Node.js 22.22 ve pnpm 11 kullandım. Proje klasöründe şu komutları çalıştırın. Veri seti, model ve test sonuçları hazırsa ilk kod bloğunu atlayabilirsiniz.
+
+```bash
+python -m pip install -r requirements.txt
+python veri_indir.py
+python veri_hazirla.py
+python model_egit.py
+python performans.py
+```
+
+Arayüzü bir kez derleyin.
+
+```bash
+cd web
+pnpm install --frozen-lockfile
+pnpm build
+cd ..
+```
+
+Sonraki açılışlarda proje klasöründe `python uygulama.py` komutunu çalıştırıp [yerel sayfayı](http://127.0.0.1:5055) açın. Arayüz kodunu değiştirirseniz `web` klasöründe tekrar `pnpm build` çalıştırın.
+
+- **Kart analizi** açıldığında eğitim kümesinden bir örnek gösterilir. Kart numarasına tıklayarak 800 eğitim ve 200 doğrulama örneği arasında arama yapabilirsiniz.
+- **Yeni analiz** için aynı hizada iki adet 640 × 640 piksel PNG veya JPEG gerekir. Dosya başına sınır 5 MB. Renkli görünüm yalnızca önizlemedir. Palet simgesiyle analizde kullanılan gri görüntüyü görebilirsiniz.
+- **Bulgular** bölümünde bir satıra tıklayınca aynı bölgenin referans, kontrol ve fark görüntüleri açılır. Model puanı, seçilen türün softmax değeridir. Yanlış alarm olasılığını ölçmez.
+- **İşlem adımları** ara görüntüleri, **Performans** ise ayrı tutulan 500 test kartındaki sonuçları ve eğitim eğrilerini gösterir.
+- **Rapor indir** ile yazdırılabilir HTML raporu, CSV tablosu veya işaretli PNG kaydedebilirsiniz. Son beş analiz sekmenin belleğinde tutulur ve sayfa yenilendiğinde silinir.
+
 ## Veri seti
 
 [DeepPCB](https://github.com/tangsanli5201/DeepPCB) veri setinde her örnek için bir referans görüntüsü, bir kontrol görüntüsü ve hataların yerlerini gösteren bir metin dosyası var. Veri seti araştırma amaçlı kullanıma açık. Görüntüleri bu depoya eklemiyorum.
