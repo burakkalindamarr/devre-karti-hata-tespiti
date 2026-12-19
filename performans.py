@@ -1,17 +1,17 @@
 """Kayıtlı modeli ve görüntü işleme adımlarını DeepPCB test kümesinde ölç."""
 
-from hashlib import sha256
+from aday_filtre import suz, model_izi
 
 import numpy as np
 import pandas as pd
 
 from dogrula import eslestir, iou
 from goruntu_isleme import SONUCLAR, cift_oku, hata_bul, kutulari_bul
-from siniflandir import MODEL, bolge_hazirla, model_yukle, tahmin_et
+from siniflandir import MODEL, bolge_hazirla, model_yukle, bolgeleri_siniflandir
 from veri_hazirla import HATALAR, KOK, VERI, etiketleri_oku
 
 KLASOR = SONUCLAR / "performans"
-YONTEMLER = ["Eşikleme", "Açılma sonrası", "Kapanma sonrası", "Konum ve tür"]
+YONTEMLER = ["Eşikleme", "Açılma sonrası", "Kapanma sonrası", "Hassas adaylar", "Filtre sonrası", "Konum ve tür"]
 
 
 def kart_listesi():
@@ -61,8 +61,9 @@ def test_et():
     for kart in kartlar.itertuples():
         ref, kontrol = cift_oku(kart)
         # Önce hiçbir etiket kullanmadan sistemin gerçek tahminini al.
-        kutular, puanlar = tahmin_et(model, ref, kontrol)
         _, maskeler = hata_bul(ref, kontrol)
+        kutular = suz(ref, kontrol, maskeler)
+        puanlar = bolgeleri_siniflandir(model, ref, kontrol, kutular)
         etiketler = list(etiketleri_oku(kart.etiket))
 
         # Hazır kutular yalnızca CNN'i tek başına ölçmek için kullanılır.
@@ -70,21 +71,21 @@ def test_et():
         hazir = model(np.stack(parcalar), training=False).numpy().argmax(axis=1) + 1
         satirlar = list(bolgeleri_kaydet(kart.no, kutular, puanlar, etiketler, hazir))
         ayrinti.extend(satirlar)
-        for ad, anahtar in zip(YONTEMLER[:2], ["esik", "acilma"]):
+        for ad, anahtar in zip(YONTEMLER[:4], ["esik", "acilma", "kapanma", "birlesik"]):
             aday = kutulari_bul(maskeler[anahtar])
             bulunan = len(eslestir(aday, etiketler))
             adimlar.append((kart.no, ad, len(etiketler), len(aday), bulunan))
         eslesen = sum(s["durum"] in ("doğru", "yanlış tür") for s in satirlar)
         tam = sum(s["durum"] == "doğru" for s in satirlar)
-        adimlar.append((kart.no, YONTEMLER[2], len(etiketler), len(kutular), eslesen))
-        adimlar.append((kart.no, YONTEMLER[3], len(etiketler), len(kutular), tam))
+        adimlar.append((kart.no, YONTEMLER[4], len(etiketler), len(kutular), eslesen))
+        adimlar.append((kart.no, YONTEMLER[5], len(etiketler), len(kutular), tam))
 
     KLASOR.mkdir(exist_ok=True, parents=True)
     sonuc = pd.DataFrame(ayrinti)
     adimlar = pd.DataFrame(adimlar, columns=["kart", "yontem", "etiket", "tahmin", "dogru"])
     sonuc.to_csv(KLASOR / "bolgeler.csv", index=False)
     adimlar.to_csv(KLASOR / "kartlar.csv", index=False)
-    (KLASOR / "model.sha256").write_text(sha256(MODEL.read_bytes()).hexdigest() + "\n")
+    (KLASOR / "model.sha256").write_text(model_izi(MODEL) + "\n")
     return sonuc, adimlar
 
 

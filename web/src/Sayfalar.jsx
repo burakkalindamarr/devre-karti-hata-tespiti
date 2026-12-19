@@ -59,7 +59,7 @@ const adimlar = [
   ],
   [
     'esik',
-    'Eşikleme',
+    'Klasik eşikleme',
     'Değeri 190’ın üzerindeki pikseller beyaz, diğerleri siyah yapılır. Beyaz bölgeler olası hataları gösterir.',
   ],
   ['asinma', 'Aşındırma', '3 × 3 elips biçimli çekirdek beyaz alanları daraltır. Çok küçük izler kaybolur.'],
@@ -73,14 +73,25 @@ const adimlar = [
     'Kapanma',
     '21 × 21 elips biçimli çekirdekle önce genişletme, ardından aşındırma yapılır. Aynı hataya ait yakın parçalar birleşebilir.',
   ],
+  ['eski', 'Klasik yöntem', 'Açılma ve kapanmadan sonra bulunan bölgeler. Bu görüntü karşılaştırma içindir.'],
+  [
+    'hassas',
+    'Küçük izler',
+    'Yeni yöntem ortalama filtresine geri döner. Eşik 170’e düşürülür. Küçük izleri korumak için aşındırma uygulanmaz.',
+  ],
+  [
+    'birlesik',
+    'Aday bölgeler',
+    '13 × 13 çekirdekle kapanma uygulanır. Her dış kontura kart sınırları içinde 13 piksel pay eklenir.',
+  ],
   [
     'sonuc',
-    'Bölge tespiti',
-    'Dış konturlar bulunur. Her kutuya kart sınırları içinde 13 piksel pay eklenir. CNN, bu bölgelerde hata türünü tahmin eder.',
+    'Filtre sonucu',
+    'Rastgele orman, değişimin yönüne, yoğunluğuna ve kutu boyutuna göre adayları eler. CNN kalan bölgelerin türünü tahmin eder.',
   ],
 ]
 export function Adimlar({ data }) {
-  const [i, git] = useState(2)
+  const [i, git] = useState(adimlar.length - 1)
   const [ad, baslik, aciklama] = adimlar[i]
   const src = data.goruntuler[ad]
   return (
@@ -91,6 +102,17 @@ export function Adimlar({ data }) {
           <button className="btn" onClick={() => indir(data.no + '-' + ad + '.png', src)}>
             <Download />
             PNG indir
+          </button>
+        </div>
+        <div className="kutu-kiyas">
+          <button aria-pressed={ad === 'eski'} onClick={() => git(adimlar.findIndex((d) => d[0] === 'eski'))}>
+            Klasik · {data.sayilar.eski}
+          </button>
+          <button aria-pressed={ad === 'birlesik'} onClick={() => git(adimlar.length - 2)}>
+            Aday · {data.sayilar.aday}
+          </button>
+          <button aria-pressed={ad === 'sonuc'} onClick={() => git(adimlar.length - 1)}>
+            Filtre sonrası · {data.sayilar.kalan}
           </button>
         </div>
         <div className="zemin">
@@ -304,7 +326,7 @@ function Puanlar({ veri }) {
       <p className="muted mt-2">
         {tur
           ? 'Doğru tahmin için konum ve tür birlikte değerlendirilir.'
-          : 'İlk üç satır konumu, son satır konumla birlikte türü ölçer.'}{' '}
+          : 'İlk üç satır klasik yöntemi gösterir. Hassas adaylar ve filtre sonrası satırları yeni yönteme aittir. Son satır hata türünü de hesaba katar.'}{' '}
         Kutular en az 0,50 IoU ile eşleştirilir.
       </p>
       <div className="tablo">

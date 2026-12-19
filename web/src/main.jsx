@@ -270,7 +270,7 @@ function Uygulama() {
     getir('bilgi')
       .then((b) => {
         bilgiAta(b)
-        if (!b.model) throw Error('Model bulunamadı. Önce python model_egit.py komutunu çalıştır.')
+        if (!b.model) throw Error('Model veya filtre eksik. README’deki model ve aday filtresi kurulumunu tamamla.')
         if (!b.kartlar.length)
           throw Error('Örnek bulunamadı. Görüntü yükleyebilir veya veri setini hazırlayabilirsin.')
         analiz(ornekler(b.kartlar)[0], null, false)

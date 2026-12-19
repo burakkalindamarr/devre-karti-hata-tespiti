@@ -336,3 +336,9 @@ nav a:hover,.icon:enabled:hover,.sekme button:enabled:hover,.zoom button:enabled
 .hazirlik-listesi div { display:flex; justify-content:space-between; align-items:baseline; gap:10px; border-top:1px solid var(--line); padding:10px 0 }
 .hazirlik-listesi dt { color:var(--weak) }
 .hazirlik-listesi dd { text-align:right; font-size:12px; font-family:var(--mono) }
+
+.adim-resmi>.kutu-kiyas:not(.zemin) { justify-content:center; padding:0 10px 14px; gap:6px; flex-wrap:wrap }
+.kutu-kiyas button { font-size:12px; padding:6px 10px; color:var(--weak); border:1px solid var(--line); border-radius:8px }
+.kutu-kiyas button:is(:hover,[aria-pressed=true]) { color:var(--accent); background:#4de4c110; border-color:#4de4c155 }
+.adim-listesi button { height:clamp(34px,4.5vh,50px) }
+@media(max-width:600px) { .kutu-kiyas button { font-size:11px; padding-inline:6px } }

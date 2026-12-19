@@ -4,7 +4,7 @@ Dijital Görüntü Çözümleme dersi için hazırladığım bu projede, sağlam
 
 İki görüntü arasındaki farkı OpenCV ile çıkarıp şüpheli bölgeleri kutu içine alıyorum. Daha sonra bir evrişimli sinir ağı (CNN) her kutudaki hata türünü tahmin ediyor.
 
-**Test sonucu** · 500 kart çiftindeki 3.140 hatanın 2.765'ini doğru yerde ve doğru türde buldum. Sistemin F1 skoru %84,75 oldu. [Grafikler ve hata analizi](performans.ipynb)
+**Test sonucu** · 500 kart çiftindeki 3.140 hatanın 2.904'ünü doğru yerde ve doğru türde buldum. Sistemin F1 skoru %93,00 oldu. [Grafikler ve hata analizi](performans.ipynb)
 
 ## Kart analizi ekranı
 
@@ -16,6 +16,7 @@ PCB Vision ile örnek bir kart seçebilir veya kendi referans ve kontrol görün
 python -m pip install -r requirements.txt
 python veri_indir.py
 python veri_hazirla.py
+python aday_filtre.py
 python model_egit.py
 python performans.py
 ```
@@ -45,7 +46,7 @@ Yükleme sonrası **Ön işlem** düğmesiyle düzeltme öncesi ve sonrası fark
 2. Referansın ortasındaki deseni kontrol kartında OpenCV şablon eşleştirmesi ile arıyorum. En iyi normalize korelasyon 0,80’in altındaysa işlem duruyor. Benzer desenli kartlar bu kontrolden geçebilir. Ekrandaki benzerlik değeri bir olasılık değil.
 3. Referansı her eksende en fazla 12 piksel kaydırıyorum. Kontrol görüntüsünün koordinatları sabit kalıyor. Örtüşmeyen kenarlarda farkı sıfır tutmak için bu kısımları kontrol görüntüsünden kopyalıyorum. Dönüş, perspektif ve ölçek farkını düzeltmiyorum.
 
-`python on_isleme_dogrula.py` ile 200 doğrulama kartındaki konum F1 skorlarını karşılaştırabilirsiniz. Kontrol kartıyla birlikte etiket kutularını da kaydırdım. Reddedilen kartların etiketlerini kaçan hata olarak saydım.
+`python on_isleme_dogrula.py` ile klasik yöntemin 200 doğrulama kartındaki konum F1 skorlarını karşılaştırabilirsiniz. Kontrol kartıyla birlikte etiket kutularını da kaydırdım. Reddedilen kartların etiketlerini kaçan hata olarak saydım.
 
 | Deneme | Önce | Sonra | Reddedilen çift |
 |---|---:|---:|---:|
@@ -119,18 +120,27 @@ Açılma ve kapanma sonrasında 604 yanlış alarm elendi ama 37 ek bölge kaçt
 
 Kart bazında sonuçlar `sonuclar/dogrulama.csv` dosyasına yazılır. Örnek kontrolleri veri seti olmadan da `python -m unittest -v` ile çalıştırabilirsiniz.
 
+## Küçük hatalar ve yanlış alarmlar
+
+Klasik yöntemde aşındırma bazı küçük izleri tamamen siliyordu. İkinci yöntemde 5 × 5 ortalama farkı 170 ile eşikledim. Aşındırmayı atlayıp 13 × 13 elipsle kapanma uyguladım. Kutuların çevresinde yine 13 piksel pay var.
+
+Eğitimdeki 800 karttan 9.099 aday çıktı. 5.076 kutu bir etiketle eşleşti, 4.023 kutu eşleşmedi. Kutunun boyutu, merkezindeki ve çevresindeki farkların yoğunluğu ve hangi yönde değiştiği gibi 22 özelliği kullandım. `python aday_filtre.py` bu verileri yerel `modeller/adaylar.npz` dosyasına yazar. Uygulama ilk tahminde bu verilerle 60 ağaçlı bir rastgele orman kurar. Eşleşme puanı en az 0,50 olan kutular CNN'e gider. CNN'in ağırlıklarını değiştirmedim.
+
+Arayüzde **İşlem adımları** bölümünde aynı kartın klasik kutularını, aday maskesini ve filtre sonrası kutularını karşılaştırabilirsiniz. `goruntu_isleme.py` ve `dogrula.py` klasik yöntemi gösterir.
+
 ## Hata türünü tahmin etme
 
 Veriyi hazırladıktan sonra aşağıdaki komutları sırasıyla çalıştırın.
 
 ```bash
+python aday_filtre.py
 python model_egit.py
 python siniflandir.py 00041000
 python cnn_dogrula.py
 ```
 
-1. Eğitim kodu, doğrulama kaybı en düşük modeli `modeller/kart_cnn.keras` dosyasına kaydeder. Eğitim geçmişi `sonuclar/egitim.csv` dosyasındadır. Model dosyası yerelde kalır. Depoyu ilk kez indirdiğinizde modeli eğitmeniz gerekir.
-2. İkinci komut bir kartı analiz eder. Numaralı görüntüyü ve tahminleri `sonuclar/00041000/` içinde `tahminler.png` ve `tahminler.csv` olarak kaydeder.
+1. İlk komut filtre verilerini hazırlar. Eğitim kodu, doğrulama kaybı en düşük modeli `modeller/kart_cnn.keras` dosyasına kaydeder. Eğitim geçmişi `sonuclar/egitim.csv` dosyasındadır. Model dosyası yerelde kalır. Depoyu ilk kez indirdiğinizde modeli eğitmeniz gerekir.
+2. Üçüncü komut bir kartı analiz eder. Numaralı görüntüyü ve tahminleri `sonuclar/00041000/` içinde `tahminler.png` ve `tahminler.csv` olarak kaydeder.
 3. Son komut, 200 doğrulama kartının sonuçlarını `sonuclar/cnn_dogrulama.csv` dosyasına yazar.
 
 [CNN defterinde](cnn.ipynb) modelin girişini, örnek bir kartı ve yanlış sınıflandırılan bir bölgeyi inceledim.
@@ -146,10 +156,10 @@ Her kutu için sağlam karttan, kontrol kartından ve mutlak farktan birer parç
 | Ölçüm | Doğru / toplam | Oran |
 |---|---:|---:|
 | Konumu hazır verilen bölgelerde doğru tür | 1.533 / 1.535 | %99,87 |
-| OpenCV'nin doğru konumlandırdığı bölgelerde doğru tür | 1.486 / 1.490 | %99,73 |
-| Tüm etiketler içinde hem konumu hem türü doğru bulunanlar | 1.486 / 1.535 | %96,81 |
+| Filtre sonrası doğru konumlarda doğru tür | 1.513 / 1.519 | %99,61 |
+| Tüm etiketler içinde hem konumu hem türü doğru bulunanlar | 1.513 / 1.535 | %98,57 |
 
-OpenCV 45 bölgeyi kaçırdı. CNN eşleşen 4 bölgenin türünü yanlış bildi. Ayrıca 63 kutu hiçbir etiketle eşleşmedi. Ağın bir “hata yok” sınıfı olmadığı için bu 63 kutuya da birer tür atadı. Yüksek softmax puanı tahminin doğru olduğunu garanti etmiyor.
+Filtre sonrası 16 bölge kaçtı. CNN eşleşen 6 bölgenin türünü yanlış bildi. 25 kutu hiçbir etiketle eşleşmedi. Yüksek softmax puanı tahminin doğru olduğunu garanti etmiyor.
 
 Bu sayılar doğrulama kümesindeki bir eğitim çalışmasına ait. Test sonuçlarını doğrulama sonuçlarından ayrı hesapladım.
 
@@ -161,20 +171,26 @@ Kartları yan yana görmek için defteri Jupyter'da açıp kurulum yaptığını
 
 ## Bağımsız test sonuçları
 
-DeepPCB'nin 500 test çiftini 15. turdaki kayıtlı modelle değerlendirdim. OpenCV ayarlarını değiştirmedim. Bir tahmini doğru saymak için kutunun bir etiketle eşleşmesi (IoU ≥ 0,50) ve hata türünün doğru olması gerekiyor.
+DeepPCB'nin 500 test çiftini 15. turdaki kayıtlı modelle değerlendirdim. Önceki yöntemin hata analizinden sonra filtre ayarlarını doğrulama kartlarında seçtim. Karşılaştırmada aynı test kartlarını tekrar kullandım. Bir tahmini doğru saymak için kutunun bir etiketle eşleşmesi (IoU ≥ 0,50) ve hata türünün doğru olması gerekiyor.
 
 | Ölçüm | Sonuç |
 |---|---:|
 | Konumu verilen kutularda CNN doğruluğu | %99,01 |
-| Yalnızca OpenCV konum F1 skoru | %85,82 |
-| Konum ve tür birlikte değerlendirildiğinde kesinlik | %81,68 |
-| Konum ve tür birlikte değerlendirildiğinde duyarlılık | %88,06 |
-| Genel F1 skoru | %84,75 |
-| Altı hata türünün F1 ortalaması | %85,69 |
+| Filtre sonrası konum F1 skoru | %93,87 |
+| Konum ve tür birlikte değerlendirildiğinde kesinlik | %93,53 |
+| Konum ve tür birlikte değerlendirildiğinde duyarlılık | %92,48 |
+| Genel F1 skoru | %93,00 |
+| Altı hata türünün F1 ortalaması | %93,29 |
 
-OpenCV 3.385 kutu buldu. 585 kutu eşleşmedi ve 340 etiketli bölge kaçtı. Eşleşen 2.800 bölgenin 35'inde CNN türü yanlış tahmin etti. Bu 35 bölgenin her biri yanlış tahmin edilen tür için bir yanlış pozitif, gerçek tür için bir yanlış negatif sayıldı.
+| Aynı 500 kartta karşılaştırma | Klasik yöntem + CNN | Filtreli yöntem + CNN |
+|---|---:|---:|
+| Konum ve tür F1 | %84,75 | %93,00 |
+| Yanlış alarm | 585 | 174 |
+| Kaçan bölge | 340 | 209 |
+| Yanlış tür | 35 | 27 |
+| Eksiksiz ve fazladan kutusuz kart | 226 | 334 |
 
-En yüksek F1 fazladan bakırda (%97,95), en düşük F1 kenar oyuğunda (%70,62) çıktı. 500 kartın 226'sında tüm hatalar doğru bulundu ve fazladan kutu çıkmadı. Testteki her kartta hata etiketi olduğu için bu sonuç sağlam kartları ayırma başarısını göstermiyor.
+Alanı en küçük dörtte birlik grupta (986 piksel kare ve altı, 788 kutu) kaçan hata sayısı 162’den 56’ya indi. Kısa devrede konum ve türü doğru tahmin edilen sayı 433’ten 429’a düştü. 174 yanlış alarmın 96’sında CNN puanı 0,99’un üzerinde kaldı. Testteki her kartta hata etiketi olduğu için sonuçlar tamamen sağlam kartlardaki yanlış alarm oranını göstermiyor.
 
 ### Analizi çalıştırma
 
@@ -190,4 +206,4 @@ python grafikler.py
 - `sonuclar/performans/genel.csv` ve `turler.csv` genel ve sınıf bazında sonuçları içerir.
 - `kartlar.csv` her adımda bulunan bölgeleri, `bolgeler.csv` tek tek eşleşmeleri gösterir. 0 kodu eşleşme olmadığını belirtir. Kart numaralarını metin olarak okuyun.
 - `matris.csv` tüm sistemi, `cnn_matrisi.csv` konumu hazır verilen kutulardaki sınıflandırmayı gösterir.
-- Aynı klasörde beş grafik ve kullanılan modelin SHA-256 özeti bulunur.
+- Aynı klasörde beş grafik ve CNN, filtre verileri ve eşiklerin ortak SHA-256 özeti bulunur.

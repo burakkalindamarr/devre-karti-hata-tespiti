@@ -6,7 +6,8 @@ import pandas as pd
 from matplotlib.ticker import FuncFormatter
 
 from performans import KLASOR, SONUCLAR, kart_listesi
-from goruntu_isleme import cift_oku, hata_bul
+from aday_filtre import hata_bul_filtreli
+from goruntu_isleme import cift_oku
 from veri_hazirla import etiketleri_oku
 
 LACIVERT = "#143451"
@@ -55,8 +56,8 @@ def ozet_grafigi():
                     weight="bold" if x == 0.62 else "normal", size=12)
     fig.text(0.05, 0.091, "* Doğru konum ve türle bulunan bölgeler. Çubuklar 0 ile 100 arasındaki F1 yüzdesini gösterir.",
              color=GRI, size=10.5)
-    alarm = int(genel.loc["Kapanma sonrası", "FP"])
-    kacan = int(genel.loc["Kapanma sonrası", "FN"])
+    alarm = int(genel.loc["Filtre sonrası", "FP"])
+    kacan = int(genel.loc["Filtre sonrası", "FN"])
     fig.text(0.05, 0.043, f"{alarm} yanlış alarm     /     {kacan} kaçan bölge     /     {int(son.FN)-kacan} yanlış tür",
              color=LACIVERT, size=11.5, weight="bold")
     return fig
@@ -156,7 +157,7 @@ def ornekler():
         no = sayi[durum].idxmax()
         kart = kartlar.loc[no]
         ref, kontrol = cift_oku(kart)
-        adaylar, adimlar = hata_bul(ref, kontrol)
+        adaylar, adimlar = hata_bul_filtreli(ref, kontrol)
         etiketler = list(etiketleri_oku(kart.etiket))
         for ax, goruntu, ad in zip(eksen, [ref, adimlar["fark"], kontrol],
                                   [f"{no}  /  Sağlam kart", "Mutlak fark", "Kontrol kartı"]):

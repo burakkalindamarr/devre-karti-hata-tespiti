@@ -13,8 +13,9 @@ from fastapi.responses import FileResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
+from aday_filtre import ORNEKLER, hata_bul_filtreli, model_izi
 from arayuz_veri import cift_kontrol, guvenli_oku, liste_oku, rapor_indir
-from goruntu_isleme import SONUCLAR, cift_oku, hata_bul, isaretle
+from goruntu_isleme import SONUCLAR, cift_oku, isaretle, kutulari_bul
 from on_isleme import yuklemeyi_hazirla
 from siniflandir import MODEL, bolgeleri_siniflandir, model_yukle, sonuc_tablosu
 from veri_hazirla import HATALAR
@@ -74,7 +75,9 @@ def incele(no, ref, kontrol, hazirlik=None):
     cift_kontrol(ref, kontrol)
     if not MODEL.is_file():
         raise HTTPException(503, "Model bulunamadı. Önce python model_egit.py komutunu çalıştırın.")
-    kutular, ara = hata_bul(ref, kontrol)
+    if not ORNEKLER.is_file():
+        raise HTTPException(503, "Önce python aday_filtre.py komutunu çalıştırın.")
+    kutular, ara = hata_bul_filtreli(ref, kontrol)
     if len(kutular) > 250:
         raise ValueError("Çok sayıda bölge bulundu. Kartların hizasını ve ölçeğini kontrol edin.")
     with kilit:
@@ -87,8 +90,11 @@ def incele(no, ref, kontrol, hazirlik=None):
     for s in tablo.itertuples():
         bulgular.append(dict(id=s.Index, tur=s.tur, ad=s.tahmin, puan=s.puan,
                              kutu=[s.x1, s.y1, s.x2, s.y2]))
-    goruntuler = {"referans": ref, "kontrol": kontrol, **ara, "sonuc": resim}
-    return dict(no=no, bulgular=bulgular, rapor=b64encode(rapor).decode("ascii"),
+    eski = kutulari_bul(ara["kapanma"])
+    sayilar = dict(eski=len(eski), aday=len(kutulari_bul(ara["birlesik"])), kalan=len(kutular))
+    goruntuler = {"referans": ref, "kontrol": kontrol, **ara,
+                  "eski": isaretle(kontrol, eski), "sonuc": resim}
+    return dict(no=no, sayilar=sayilar, bulgular=bulgular, rapor=b64encode(rapor).decode("ascii"),
                 goruntuler={ad: veri_url(g) for ad, g in goruntuler.items()})
 
 
@@ -98,7 +104,7 @@ def bilgi():
         liste = liste_oku()[["no", "bolum"]].to_dict("records")
     except FileNotFoundError:
         liste = []
-    return dict(kartlar=liste, turler=HATALAR, model=MODEL.is_file())
+    return dict(kartlar=liste, turler=HATALAR, model=MODEL.is_file() and ORNEKLER.is_file())
 
 
 @app.get("/api/onizleme/{no}")
@@ -140,7 +146,7 @@ def performans():
 
         kartlar = pd.read_csv(PERF / "kartlar.csv", dtype={"kart": str})
         egitim = pd.read_csv(SONUCLAR / "egitim.csv")
-        ayni = MODEL.is_file() and (PERF / "model.sha256").read_text().strip() == sha256(MODEL.read_bytes()).hexdigest()
+        ayni = MODEL.is_file() and ORNEKLER.is_file() and (PERF / "model.sha256").read_text().strip() == model_izi(MODEL)
         return dict(genel=tablo("genel"), turler=tablo("turler"), matris=tablo("matris"),
                     egitim=egitim.to_dict("records"), sayi=int(kartlar.kart.nunique()), ayni=ayni)
     except FileNotFoundError:

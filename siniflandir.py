@@ -7,7 +7,8 @@ import cv2
 import numpy as np
 import pandas as pd
 
-from goruntu_isleme import SONUCLAR, hata_bul, isaretle, kart_oku
+from aday_filtre import hata_bul_filtreli
+from goruntu_isleme import SONUCLAR, isaretle, kart_oku
 from veri_hazirla import HATALAR
 
 BOYUT = 32
@@ -36,7 +37,7 @@ def model_yukle(yol=MODEL):
 
 def tahmin_et(model, referans, kontrol):
     """Sadece iki görüntüyü kullanarak konum, sınıf ve softmax puanını bul."""
-    kutular, _ = hata_bul(referans, kontrol)
+    kutular, _ = hata_bul_filtreli(referans, kontrol)
     return kutular, bolgeleri_siniflandir(model, referans, kontrol, kutular)
 
 
