@@ -127,7 +127,7 @@ Klasik yöntemde aşındırma bazı küçük izleri tamamen siliyordu. İkinci y
 
 Eğitimdeki 800 karttan 9.099 aday çıktı. 5.076 kutu bir etiketle eşleşti, 4.023 kutu eşleşmedi. Kutunun boyutu, merkezindeki ve çevresindeki farkların yoğunluğu ve hangi yönde değiştiği gibi 22 özelliği kullandım. `python aday_filtre.py` bu verileri yerel `modeller/adaylar.npz` dosyasına yazar. Uygulama ilk tahminde bu verilerle 60 ağaçlı bir rastgele orman kurar. Eşleşme puanı en az 0,50 olan kutular CNN'e gider. CNN'in ağırlıklarını değiştirmedim.
 
-Arayüzde **İşlem adımları** bölümünde aynı kartın klasik kutularını, aday maskesini ve filtre sonrası kutularını karşılaştırabilirsiniz. `goruntu_isleme.py` ve `dogrula.py` klasik yöntemi gösterir.
+Arayüzde **İşlem adımları** bölümünde referans karttan sınıflandırmaya kadar yedi adımı inceleyebilirsiniz. `goruntu_isleme.py` ve `dogrula.py` klasik yöntemi gösterir.
 
 ## Hata türünü tahmin etme
 

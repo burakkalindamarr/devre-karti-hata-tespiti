@@ -57,41 +57,20 @@ const adimlar = [
     'Ortalama filtresi',
     'Her pikselin çevresindeki 5 × 5 alanın ortalaması alınır. Böylece yol kenarlarındaki ince izlerin etkisi azalır.',
   ],
-  [
-    'esik',
-    'Klasik eşikleme',
-    'Değeri 190’ın üzerindeki pikseller beyaz, diğerleri siyah yapılır. Beyaz bölgeler olası hataları gösterir.',
-  ],
-  ['asinma', 'Aşındırma', '3 × 3 elips biçimli çekirdek beyaz alanları daraltır. Çok küçük izler kaybolur.'],
-  [
-    'acilma',
-    'Açılma',
-    'Aşındırmadan sonra kalan bölgeler aynı çekirdekle genişletilir. Bu iki işlem birlikte açılmayı oluşturur.',
-  ],
-  [
-    'kapanma',
-    'Kapanma',
-    '21 × 21 elips biçimli çekirdekle önce genişletme, ardından aşındırma yapılır. Aynı hataya ait yakın parçalar birleşebilir.',
-  ],
-  ['eski', 'Klasik yöntem', 'Açılma ve kapanmadan sonra bulunan bölgeler. Bu görüntü karşılaştırma içindir.'],
-  [
-    'hassas',
-    'Küçük izler',
-    'Yeni yöntem ortalama filtresine geri döner. Eşik 170’e düşürülür. Küçük izleri korumak için aşındırma uygulanmaz.',
-  ],
+  ['hassas', 'Eşikleme', 'Ortalama fark değeri 170’i aşan pikseller beyaz, diğerleri siyah yapılır.'],
   [
     'birlesik',
-    'Aday bölgeler',
+    'Kapanma ve aday bölgeler',
     '13 × 13 çekirdekle kapanma uygulanır. Her dış kontura kart sınırları içinde 13 piksel pay eklenir.',
   ],
   [
     'sonuc',
-    'Filtre sonucu',
+    'Filtreleme ve sınıflandırma',
     'Rastgele orman, değişimin yönüne, yoğunluğuna ve kutu boyutuna göre adayları eler. CNN kalan bölgelerin türünü tahmin eder.',
   ],
 ]
 export function Adimlar({ data }) {
-  const [i, git] = useState(adimlar.length - 1)
+  const [i, git] = useState(0)
   const [ad, baslik, aciklama] = adimlar[i]
   const src = data.goruntuler[ad]
   return (
@@ -102,17 +81,6 @@ export function Adimlar({ data }) {
           <button className="btn" onClick={() => indir(data.no + '-' + ad + '.png', src)}>
             <Download />
             PNG indir
-          </button>
-        </div>
-        <div className="kutu-kiyas">
-          <button aria-pressed={ad === 'eski'} onClick={() => git(adimlar.findIndex((d) => d[0] === 'eski'))}>
-            Klasik · {data.sayilar.eski}
-          </button>
-          <button aria-pressed={ad === 'birlesik'} onClick={() => git(adimlar.length - 2)}>
-            Aday · {data.sayilar.aday}
-          </button>
-          <button aria-pressed={ad === 'sonuc'} onClick={() => git(adimlar.length - 1)}>
-            Filtre sonrası · {data.sayilar.kalan}
           </button>
         </div>
         <div className="zemin">
@@ -326,14 +294,14 @@ function Puanlar({ veri }) {
       <p className="muted mt-2">
         {tur
           ? 'Doğru tahmin için konum ve tür birlikte değerlendirilir.'
-          : 'İlk üç satır klasik yöntemi gösterir. Hassas adaylar ve filtre sonrası satırları yeni yönteme aittir. Son satır hata türünü de hesaba katar.'}{' '}
+          : 'İlk iki satır konum tespitini, son satır konum ve hata türünü birlikte değerlendirir.'}{' '}
         Kutular en az 0,50 IoU ile eşleştirilir.
       </p>
       <div className="tablo">
         <table>
           <thead>
             <tr>
-              <th>{tur ? 'Hata türü' : 'Yöntem'}</th>
+              <th>{tur ? 'Hata türü' : 'Aşama'}</th>
               <th>Etiket</th>
               <th>Tahmin</th>
               <th>Doğru</th>
@@ -382,24 +350,11 @@ export function Performans({ perf, hata }) {
   return (
     <div className="sayfa">
       {!perf.ayni && (
-        <Uyari>Bu sonuçlar önceki modele ait. Güncellemek için python performans.py komutunu çalıştır.</Uyari>
+        <Uyari>
+          Sonuçlar yüklü modelle eşleşmiyor. Güncellemek için python performans.py komutunu çalıştır.
+        </Uyari>
       )}
       <Istatistik perf={perf} />
-      <section className="panel icerik">
-        <h3>Konum tespiti · Klasik yöntem ve filtre</h3>
-        <div className="grid sm:grid-cols-2 gap-4 mt-4">
-          {perf.genel
-            .filter((s) => ['Kapanma sonrası', 'Filtre sonrası'].includes(s.yontem))
-            .map((s) => (
-              <div key={s.yontem}>
-                <b>{s.yontem}</b>
-                <p className="muted mt-1">
-                  {s.FP} yanlış alarm · {s.FN} kaçan bölge · F1 {oran(s.F1, 2)}
-                </p>
-              </div>
-            ))}
-        </div>
-      </section>
       <section className="panel icerik">
         <div className="mb-6">
           <Sekmeler
@@ -408,7 +363,7 @@ export function Performans({ perf, hata }) {
             sec={sec}
             liste={[
               ['turler', 'Türler'],
-              ['genel', 'Yöntemler'],
+              ['genel', 'Aşamalar'],
               ['matris', 'Matris'],
               ['egitim', 'Eğitim'],
             ]}
@@ -419,7 +374,15 @@ export function Performans({ perf, hata }) {
         ) : tab === 'egitim' ? (
           <Egitim veri={perf.egitim} />
         ) : (
-          <Puanlar veri={perf[tab]} />
+          <Puanlar
+            veri={
+              tab === 'genel'
+                ? perf.genel.filter((s) =>
+                    ['Hassas adaylar', 'Filtre sonrası', 'Konum ve tür'].includes(s.yontem),
+                  )
+                : perf.turler
+            }
+          />
         )}
       </section>
     </div>
