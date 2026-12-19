@@ -32,10 +32,30 @@ cd ..
 Sonraki açılışlarda proje klasöründe `python uygulama.py` komutunu çalıştırıp [yerel sayfayı](http://127.0.0.1:5055) açın. Arayüz kodunu değiştirirseniz `web` klasöründe tekrar `pnpm build` çalıştırın.
 
 - **Kart analizi** açıldığında eğitim kümesinden bir örnek gösterilir. Kart numarasına tıklayarak 800 eğitim ve 200 doğrulama örneği arasında arama yapabilirsiniz.
-- **Yeni analiz** için aynı hizada iki adet 640 × 640 piksel PNG veya JPEG gerekir. Dosya başına sınır 5 MB. Renkli görünüm yalnızca önizlemedir. Palet simgesiyle analizde kullanılan gri görüntüyü görebilirsiniz.
+- **Yeni analiz** için aynı kartın aynı yönde ve ölçekte iki görüntüsü gerekir. Her biri 640 × 640 piksel PNG veya JPEG olmalı. Dosya başına sınır 5 MB. Renkli görünüm yalnızca önizlemedir. Palet simgesiyle analizde kullanılan gri görüntüyü görebilirsiniz.
 - **Bulgular** bölümünde bir satıra tıklayınca aynı bölgenin referans, kontrol ve fark görüntüleri açılır. Model puanı, seçilen türün softmax değeridir. Yanlış alarm olasılığını ölçmez.
 - **İşlem adımları** ara görüntüleri, **Performans** ise ayrı tutulan 500 test kartındaki sonuçları ve eğitim eğrilerini gösterir.
 - **Rapor indir** ile yazdırılabilir HTML raporu, CSV tablosu veya işaretli PNG kaydedebilirsiniz. Son beş analiz sekmenin belleğinde tutulur ve sayfa yenilendiğinde silinir.
+
+### Yüklenen kartları hazırlama
+
+Yükleme sonrası **Ön işlem** düğmesiyle düzeltme öncesi ve sonrası fark görüntülerini karşılaştırabilirsiniz. Hazır DeepPCB örnekleri ve kayıtlı test ölçümleri bu adımdan geçmez.
+
+1. Her görüntünün ton aralığını histogramın %0,5 ve %99,5 noktalarından hesaplıyorum. Aralık 32 seviyeden darsa görüntüyü reddediyorum. 32–239 arasındaysa tonları 0–255 aralığına yayıyorum.
+2. Referansın ortasındaki deseni kontrol kartında OpenCV şablon eşleştirmesi ile arıyorum. En iyi normalize korelasyon 0,80’in altındaysa işlem duruyor. Benzer desenli kartlar bu kontrolden geçebilir. Ekrandaki benzerlik değeri bir olasılık değil.
+3. Referansı her eksende en fazla 12 piksel kaydırıyorum. Kontrol görüntüsünün koordinatları sabit kalıyor. Örtüşmeyen kenarlarda farkı sıfır tutmak için bu kısımları kontrol görüntüsünden kopyalıyorum. Dönüş, perspektif ve ölçek farkını düzeltmiyorum.
+
+`python on_isleme_dogrula.py` ile 200 doğrulama kartındaki konum F1 skorlarını karşılaştırabilirsiniz. Kontrol kartıyla birlikte etiket kutularını da kaydırdım. Reddedilen kartların etiketlerini kaçan hata olarak saydım.
+
+| Deneme | Önce | Sonra | Reddedilen çift |
+|---|---:|---:|---:|
+| Orijinal | %96,50 | %96,78 | 0 |
+| 3 piksel sağa | %76,97 | %96,03 | 0 |
+| 5 piksel sağa | %20,37 | %96,38 | 0 |
+| İki görüntüde %30 kontrast kaybı | %0 | %96,75 | 0 |
+| Aynı kontrast kaybı, 4 piksel sola ve 3 piksel aşağı | %0 | %96,27 | 1 |
+
+Bu denemelerde kayma ve kontrast kaybı yapay olarak uygulandı. Yalnızca kutu konumlarını değerlendirdim. CNN’in hata türü tahmini bu ölçüme dahil değil.
 
 ## Veri seti
 

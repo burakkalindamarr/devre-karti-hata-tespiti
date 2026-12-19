@@ -329,3 +329,10 @@ nav a:hover,.icon:enabled:hover,.sekme button:enabled:hover,.zoom button:enabled
 @media(prefers-reduced-motion:reduce) {
   *,*::before,*::after { transition-duration:0s!important }
 }
+
+.hazirlik-ac { display:inline-flex; align-items:center; gap:5px; color:var(--accent); font-size:12px; font-weight:520 }
+.hazirlik-ac:hover { text-decoration:underline; text-underline-offset:3px }
+.hazirlik-listesi { margin-top:16px; font-size:13px }
+.hazirlik-listesi div { display:flex; justify-content:space-between; align-items:baseline; gap:10px; border-top:1px solid var(--line); padding:10px 0 }
+.hazirlik-listesi dt { color:var(--weak) }
+.hazirlik-listesi dd { text-align:right; font-size:12px; font-family:var(--mono) }

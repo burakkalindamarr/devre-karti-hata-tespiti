@@ -120,7 +120,7 @@ function Inceleme({ data, bulgu, sec, filtre, renkli, renklendir, odak }) {
             className="icon"
             aria-pressed={renkli}
             disabled={mod === 'fark'}
-            title={renkli ? 'Orijinal gri görüntüyü göster' : 'Renkli önizleme'}
+            title={renkli ? 'Analizdeki gri görüntüyü göster' : 'Renkli önizleme'}
             onClick={() => renklendir(!renkli)}
           >
             <Palette />

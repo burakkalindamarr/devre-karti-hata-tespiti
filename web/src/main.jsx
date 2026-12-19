@@ -3,6 +3,8 @@ import { createRoot } from 'react-dom/client'
 import {
   ChartNoAxesCombined,
   ChevronDown,
+  ChevronRight,
+  ScanSearch,
   CircleHelp,
   Download,
   FileText,
@@ -127,13 +129,75 @@ function Rapor({ data }) {
   )
 }
 
+function Hazirlik({ data, kapat }) {
+  const { dx, dy, once, sonra, referans_ton, kontrol_ton, alan } = data.hazirlik
+  const [x, y, a, b] = alan
+  const hareket = [
+    dx && Math.abs(dx) + (dx > 0 ? ' px sağa' : ' px sola'),
+    dy && Math.abs(dy) + (dy > 0 ? ' px aşağı' : ' px yukarı'),
+  ]
+    .filter(Boolean)
+    .join(', ')
+  const ton = (aralik) => (aralik ? aralik.join('–') + ' → 0–255' : 'Korundu')
+  const skor = (n) => n.toFixed(3).replace('.', ',')
+  return (
+    <Modal baslik="Ön işlem" kapat={kapat}>
+      <div className="grid grid-cols-2 gap-4">
+        {[
+          ['ham_fark', 'İlk fark'],
+          ['fark', 'Analizdeki fark'],
+        ].map(([key, ad]) => (
+          <figure key={key}>
+            <img src={data.goruntuler[key]} className="rounded-lg w-full border border-white/10" alt={ad} />
+            <figcaption className="flex flex-wrap justify-between mt-2 gap-1 text-sm">
+              <span>{ad}</span>
+              <span className="mono muted">{skor(key === 'fark' ? sonra : once)}</span>
+            </figcaption>
+          </figure>
+        ))}
+      </div>
+      <p className="kucuk mt-3">
+        Sayılar merkezdeki desenlerin benzerliğini gösterir. 1’e yakın değerler daha iyi eşleşmeyi ifade eder.
+        Benzer desenler farklı kartlarda da olabilir.
+      </p>
+      <dl className="hazirlik-listesi">
+        <div>
+          <dt>Referans kaydırması</dt>
+          <dd>{hareket || 'Gerekmedi'}</dd>
+        </div>
+        <div>
+          <dt>Referans tonları</dt>
+          <dd>{ton(referans_ton)}</dd>
+        </div>
+        <div>
+          <dt>Kontrol tonları</dt>
+          <dd>{ton(kontrol_ton)}</dd>
+        </div>
+        <div>
+          <dt>İncelenen alan</dt>
+          <dd>
+            {a - x} × {b - y} px
+          </dd>
+        </div>
+      </dl>
+      {hareket && (
+        <p className="kucuk mt-3">
+          Kontrol kartı sabit tutuldu. Örtüşmeyen kenarlar karşılaştırma dışında kaldı. Kutular kontrol
+          görüntüsünün koordinatlarını kullanır.
+        </p>
+      )}
+    </Modal>
+  )
+}
+
 function Yardim({ kapat }) {
   return (
     <Modal baslik="Kart nasıl incelenir?" className="yardim" kapat={kapat}>
       <h3>1 · Görüntüleri seç</h3>
       <p>
-        Yeni analiz ile bir DeepPCB örneği seç veya sağlam kart ve kontrol kartı görüntülerini yükle. İki
-        görüntünün hizası ve ölçeği aynı olmalı.
+        Yeni analiz ile bir DeepPCB örneği seç veya sağlam kart ve kontrol kartı görüntülerini yükle.
+        Yüklediğin iki görüntünün yönü ve ölçeği aynı olmalı. Gerekirse referans, kontrol kartına göre her
+        eksende en fazla 12 piksel kaydırılır. Ön işlem düğmesinden yapılan düzeltmeleri inceleyebilirsin.
       </p>
       <h3>2 · Bulguyu karşılaştır</h3>
       <p>
@@ -246,15 +310,27 @@ function Uygulama() {
                 </button>
               )}
             </div>
-            <p className="altbaslik">
-              {kartSayfasi
-                ? data
-                  ? (data.bolum ? 'DeepPCB  ·  ' : '') + kaynak(data)
-                  : 'Referans ve kontrol görüntülerini karşılaştır'
-                : sayfa === 'performans'
-                  ? 'DeepPCB  ·  Bağımsız test kümesi'
-                  : 'Devre kartı hata tespiti  ·  OpenCV ve CNN'}
-            </p>
+            {kartSayfasi && data?.hazirlik ? (
+              <div className="altbaslik flex flex-wrap items-center gap-2">
+                Yüklenen kart <span>·</span>
+                <button className="hazirlik-ac" onClick={() => ac('hazirlik')}>
+                  <ScanSearch size={14} /> Ön işlem
+                  {data.hazirlik.dx || data.hazirlik.dy ? ' · Hizalandı' : ''}
+                  {data.hazirlik.kontrol_ton || data.hazirlik.referans_ton ? ' · Kontrast düzeltildi' : ''}
+                  <ChevronRight size={13} />
+                </button>
+              </div>
+            ) : (
+              <p className="altbaslik">
+                {kartSayfasi
+                  ? data
+                    ? (data.bolum ? 'DeepPCB  ·  ' : '') + kaynak(data)
+                    : 'Referans ve kontrol görüntülerini karşılaştır'
+                  : sayfa === 'performans'
+                    ? 'DeepPCB  ·  Bağımsız test kümesi'
+                    : 'Devre kartı hata tespiti  ·  OpenCV ve CNN'}
+              </p>
+            )}
           </div>
           <div className="eylemler">
             {kartSayfasi && <Rapor data={data} />}
@@ -297,6 +373,7 @@ function Uygulama() {
           }}
         />
       )}
+      {pencere === 'hazirlik' && data?.hazirlik && <Hazirlik data={data} kapat={() => ac('')} />}
       {pencere === 'yardim' && <Yardim kapat={() => ac('')} />}
     </>
   )

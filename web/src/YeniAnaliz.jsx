@@ -140,22 +140,26 @@ export default function YeniAnaliz({ kartlar, mod, kapat, analiz, bekle, hata, b
         {yukle ? (
           <div>
             <p className="muted my-4">
-              Aynı kartın hizalanmış iki görüntüsünü seç. Her biri 640 × 640 piksel, PNG veya JPEG ve en fazla
-              5 MB olmalı.
+              Aynı kartın aynı yönde ve ölçekte iki görüntüsünü seç. Her biri 640 × 640 piksel, PNG veya JPEG
+              ve en fazla 5 MB olmalı.
             </p>
             <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2">
               <Dosya ad="Referans" dosya={dosyalar[0]} sec={(d) => ekle(0, d)} />
               <button
                 className="icon"
                 title="Görüntüleri değiştir"
-                onClick={() => ata([...dosyalar].reverse())}
+                onClick={() => {
+                  bildir('')
+                  ata([...dosyalar].reverse())
+                }}
               >
                 <ArrowLeftRight />
               </button>
               <Dosya ad="Kontrol" dosya={dosyalar[1]} sec={(d) => ekle(1, d)} />
             </div>
             <p className="kucuk mt-4">
-              Görüntüler bu bilgisayarda işlenir. Sayfayı yenilediğinde analiz geçmişi temizlenir.
+              Kart desenleri karşılaştırılır. Küçük kaymalar (her eksende en fazla 12 px) ve düşük kontrast bu
+              bilgisayarda otomatik düzeltilir.
             </p>
           </div>
         ) : (

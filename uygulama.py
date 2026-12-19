@@ -15,6 +15,7 @@ from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from arayuz_veri import cift_kontrol, guvenli_oku, liste_oku, rapor_indir
 from goruntu_isleme import SONUCLAR, cift_oku, hata_bul, isaretle
+from on_isleme import yuklemeyi_hazirla
 from siniflandir import MODEL, bolgeleri_siniflandir, model_yukle, sonuc_tablosu
 from veri_hazirla import HATALAR
 
@@ -69,7 +70,7 @@ def kart(no):
         raise HTTPException(503, "Örnek görüntüler okunamadı. Veri klasörünü kontrol edin.")
 
 
-def incele(no, ref, kontrol):
+def incele(no, ref, kontrol, hazirlik=None):
     cift_kontrol(ref, kontrol)
     if not MODEL.is_file():
         raise HTTPException(503, "Model bulunamadı. Önce python model_egit.py komutunu çalıştırın.")
@@ -81,7 +82,7 @@ def incele(no, ref, kontrol):
         puanlar = bolgeleri_siniflandir(model, ref, kontrol, kutular)
     tablo = sonuc_tablosu(kutular, puanlar)
     resim = isaretle(kontrol, kutular)
-    rapor = rapor_indir(no, tablo, resim)
+    rapor = rapor_indir(no, tablo, resim, hazirlik)
     bulgular = []
     for s in tablo.itertuples():
         bulgular.append(dict(id=s.Index, tur=s.tur, ad=s.tahmin, puan=s.puan,
@@ -122,7 +123,11 @@ def yukle(referans: UploadFile, kontrol: UploadFile):
             raise HTTPException(413, "Her dosya en fazla 5 MB olabilir.")
         ref, son = [guvenli_oku(v) for v in veriler]
         no = "K-" + sha256(ref.tobytes() + son.tobytes()).hexdigest()[:8].upper()
-        return incele(no, ref, son)
+        hizali, duzeltilmis, bilgi = yuklemeyi_hazirla(ref, son)
+        sonuc = incele(no, hizali, duzeltilmis, bilgi)
+        sonuc["hazirlik"] = bilgi
+        sonuc["goruntuler"]["ham_fark"] = veri_url(cv2.absdiff(ref, son))
+        return sonuc
     except ValueError as hata:
         raise HTTPException(422, str(hata)) from hata
 

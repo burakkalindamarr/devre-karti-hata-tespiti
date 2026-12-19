@@ -93,13 +93,22 @@ footer { margin-top: 20px; font-size: 0.9em; color: #455e71; }
 """
 
 
-def rapor_indir(numara, tablo, isaretli):
+def rapor_indir(numara, tablo, isaretli, hazirlik=None):
     """İşaretli BGR kartı ve tahminleri tek bir yazdırılabilir HTML dosyasında birleştir."""
     basarili, png = cv2.imencode(".png", isaretli)
     if not basarili:
         raise ValueError("Kart görüntüsü rapora eklenemedi.")
     resim = b64encode(png).decode("ascii")
     kart = escape(str(numara))
+    hazirlik_notu = ""
+    if hazirlik:
+        x, y, a, b = hazirlik["alan"]
+        ton = "uygulandı" if hazirlik["referans_ton"] or hazirlik["kontrol_ton"] else "gerekmedi"
+        hazirlik_notu = (
+            f"<p>Referans kaydırması · X {hazirlik['dx']:+d} px, Y {hazirlik['dy']:+d} px. "
+            f"Kontrast düzeltmesi · {ton}. Kontrol görüntüsünde incelenen alan · "
+            f"({x}, {y}) – ({a}, {b}). Alan dışı değerlendirilmedi.</p>"
+        )
     dagilim = "".join(
         f"<li><span>{escape(str(ad))}</span><b>{adet}</b></li>"
         for ad, adet in tablo["tahmin"].value_counts().items()
@@ -120,7 +129,7 @@ def rapor_indir(numara, tablo, isaretli):
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Kart analiz raporu · {kart}</title><style>{_STIL}</style></head>
 <body><main>
-<header><h1>Devre kartı analiz raporu</h1><p>Kart · {kart}</p></header>
+<header><h1>Devre kartı analiz raporu</h1><p>Kart · {kart}</p>{hazirlik_notu}</header>
 <section><img src="data:image/png;base64,{resim}" alt="Numaralı bölgelerle kontrol kartı">
 <div><h2><strong>{len(tablo)}</strong> şüpheli bölge</h2>
 <ul>{dagilim}</ul>
