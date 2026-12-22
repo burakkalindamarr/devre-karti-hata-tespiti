@@ -33,7 +33,7 @@ cd ..
 Sonraki açılışlarda proje klasöründe `python uygulama.py` komutunu çalıştırıp [yerel sayfayı](http://127.0.0.1:5055) açın. Arayüz kodunu değiştirirseniz `web` klasöründe tekrar `pnpm build` çalıştırın.
 
 - **Kart analizi** açıldığında eğitim kümesinden bir örnek gösterilir. Kart numarasına tıklayarak 800 eğitim ve 200 doğrulama örneği arasında arama yapabilirsiniz.
-- **Yeni analiz** için aynı kartı aynı açı ve kadrajda gösteren iki görüntü seçin. En-boy oranları aynı olmalı. Çözünürlükler farklıysa referans, kontrol görüntüsünün boyutuna ölçeklenir. Her kenar 64–4096 piksel olabilir. PNG veya JPEG dosyası başına sınır 5 MB. Renkli görünüm yalnızca önizlemedir. Palet simgesiyle analizde kullanılan gri görüntüyü görebilirsiniz.
+- **Yeni analiz** için aynı kartı aynı kadrajda gösteren iki görüntü seçin. En-boy oranları aynı olmalı. Çözünürlükler farklıysa referans, kontrol görüntüsünün boyutuna ölçeklenir. Her kenar 64–4096 piksel olabilir. PNG veya JPEG dosyası başına sınır 5 MB. Renkli görünüm yalnızca önizlemedir. Palet simgesiyle analizde kullanılan gri görüntüyü görebilirsiniz.
 - **Bulgular** bölümünde bir satıra tıklayınca aynı bölgenin referans, kontrol ve fark görüntüleri açılır. Model puanı, seçilen türün softmax değeridir. Yanlış alarm olasılığını ölçmez.
 - **İşlem adımları** ara görüntüleri, **Performans** ise ayrı tutulan 500 test kartındaki sonuçları ve eğitim eğrilerini gösterir.
 - **Deney** ekranında örnek kartın gerçek etiketlerini tahminlerle karşılaştırabilirsiniz. Aynı kutu en fazla bir kez eşleşir. Yüklenen kartlarda etiket bulunmadığından histogram ve ayarlar açılır. Eşik, açılma ve kapanma yalnızca deney maskesini değiştirir. Varsayılan ayarlar 170 eşik, kapalı açılma ve 13 × 13 kapanmadır.
@@ -45,7 +45,7 @@ Yükleme sonrası **Ön işlem** düğmesiyle düzeltme öncesi ve sonrası fark
 
 1. Her görüntünün ton aralığını histogramın %0,5 ve %99,5 noktalarından hesaplıyorum. Aralık 32 seviyeden darsa görüntüyü reddediyorum. 32–239 arasındaysa tonları 0–255 aralığına yayıyorum.
 2. Referansın ortasındaki deseni kontrol kartında OpenCV şablon eşleştirmesi ile arıyorum. En iyi normalize korelasyon 0,80’in altındaysa işlem duruyor. Benzer desenli kartlar bu kontrolden geçebilir. Ekrandaki benzerlik değeri bir olasılık değil.
-3. Referansı her eksende en fazla 12 piksel kaydırıyorum. Kontrol görüntüsünün koordinatları sabit kalıyor. Örtüşmeyen kenarlarda farkı sıfır tutmak için bu kısımları kontrol görüntüsünden kopyalıyorum. Dönüş, perspektif ve ölçek farkını düzeltmiyorum.
+3. Uyum düşükse küçük kopyalarda farklı açıları deniyorum. Eşleşme belirgin şekilde iyileşirse referansı en fazla 5° döndürüyorum. Her eksende en fazla 12 piksel kaydırma yapılabiliyor. Kontrol kartı sabit kalıyor. Örtüşmeyen köşeler ve kenarlar karşılaştırma dışında kalıyor. Perspektif düzeltmesi yok.
 
 `python on_isleme_dogrula.py` ile klasik yöntemin 200 doğrulama kartındaki konum F1 skorlarını karşılaştırabilirsiniz. Kontrol kartıyla birlikte etiket kutularını da kaydırdım. Reddedilen kartların etiketlerini kaçan hata olarak saydım.
 

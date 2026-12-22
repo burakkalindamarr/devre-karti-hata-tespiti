@@ -23,6 +23,7 @@ class OnIslemeTesti(unittest.TestCase):
         np.testing.assert_array_equal(a, self.kart)
         np.testing.assert_array_equal(b, kontrol)
         self.assertIsNone(bilgi["kontrol_ton"])
+        self.assertEqual(bilgi["aci"], 0)
         self.assertEqual(bilgi["alan"], [0, 0, 640, 640])
 
     def test_kayma_ve_ortusmeyen_kenarlar(self):
@@ -75,6 +76,29 @@ class OnIslemeTesti(unittest.TestCase):
             referansi_olcekle(self.kart, self.kart[:320])
         with self.assertRaisesRegex(ValueError, "64"):
             referansi_olcekle(self.kart[:30, :30], self.kart)
+
+    def test_donus_kayma_ve_ortusmeyen_koseler(self):
+        ref = self.kart[:400]
+        for aci in [-5, 2.5, 5]:
+            with self.subTest(aci=aci):
+                matris = cv2.getRotationMatrix2D((319.5, 199.5), aci, 1)
+                matris[:, 2] += (4, -6)
+                kontrol = cv2.warpAffine(ref, matris, (640, 400))
+                kontrol[150:162, 520:532] ^= 255
+                a, b, bilgi = yuklemeyi_hazirla(ref, kontrol)
+                self.assertAlmostEqual(bilgi["aci"], aci, delta=.03)
+                self.assertEqual((bilgi["dx"], bilgi["dy"]), (4, -6))
+                self.assertGreater(bilgi["sonra"], bilgi["once"])
+                self.assertTrue(.85 < bilgi["kapsama"] < 1)
+                np.testing.assert_array_equal(b, kontrol)
+                fark = cv2.absdiff(a, b)
+                self.assertEqual(cv2.boundingRect((fark > 170).astype(np.uint8)), (520, 150, 12, 12))
+
+    def test_fazla_donus_reddedilir(self):
+        matris = cv2.getRotationMatrix2D((319.5, 319.5), 6, 1)
+        kontrol = cv2.warpAffine(self.kart, matris, (640, 640))
+        with self.assertRaisesRegex(ValueError, "5°"):
+            yuklemeyi_hazirla(self.kart, kontrol)
 
     def test_uygunsuz_goruntuler(self):
         for goruntu, mesaj in [

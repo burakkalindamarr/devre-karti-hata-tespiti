@@ -104,10 +104,18 @@ def rapor_indir(numara, tablo, isaretli, hazirlik=None):
     if hazirlik:
         x, y, a, b = hazirlik["alan"]
         ton = "uygulandı" if hazirlik["referans_ton"] or hazirlik["kontrol_ton"] else "gerekmedi"
+        alan = f"({x}, {y}) – ({a}, {b})"
+        donus = ""
+        if hazirlik.get("aci"):
+            aci = hazirlik["aci"]
+            yon = "saat yönünde" if aci < 0 else "saat yönünün tersine"
+            derece = f"{abs(aci):g}".replace(".", ",")
+            donus = f"Referans {yon} {derece}° döndürüldü. "
+            alan = f"%{100 * hazirlik['kapsama']:.1f}".replace(".", ",")
         hazirlik_notu = (
-            f"<p>Referans kaydırması · X {hazirlik['dx']:+d} px, Y {hazirlik['dy']:+d} px. "
-            f"Kontrast düzeltmesi · {ton}. Kontrol görüntüsünde incelenen alan · "
-            f"({x}, {y}) – ({a}, {b}). Alan dışı değerlendirilmedi.</p>"
+            f"<p>{donus}Referans kaydırması · X {hazirlik['dx']:+d} px, Y {hazirlik['dy']:+d} px. "
+            f"Kontrast düzeltmesi · {ton}. İncelenen alan · {alan}. "
+            "Örtüşmeyen kenarlar değerlendirilmedi.</p>"
         )
         if hazirlik.get("referans_boyutu"):
             w, h = hazirlik["referans_boyutu"]

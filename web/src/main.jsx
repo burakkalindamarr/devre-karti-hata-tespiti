@@ -23,7 +23,7 @@ import Deney from './Deney'
 import Analiz from './Analiz'
 import YeniAnaliz, { ornekler } from './YeniAnaliz'
 import { Adimlar, Genel, Performans } from './Sayfalar'
-import { getir, indir, kartRengi, kaynak, Modal, Uyari } from './ortak'
+import { getir, indir, kartRengi, kaynak, Modal, oran, Uyari } from './ortak'
 
 const sayfalar = [
   ['genel', 'Genel bakış', LayoutDashboard],
@@ -132,7 +132,7 @@ function Rapor({ data }) {
 }
 
 function Hazirlik({ data, kapat }) {
-  const { dx, dy, once, sonra, referans_ton, kontrol_ton, alan } = data.hazirlik
+  const { dx, dy, aci, kapsama, once, sonra, referans_ton, kontrol_ton, alan } = data.hazirlik
   const [x, y, a, b] = alan
   const hareket = [
     dx && Math.abs(dx) + (dx > 0 ? ' px sağa' : ' px sola'),
@@ -170,6 +170,14 @@ function Hazirlik({ data, kapat }) {
           </div>
         )}
         <div>
+          <dt>Referans dönüşü</dt>
+          <dd>
+            {aci
+              ? Math.abs(aci).toLocaleString('tr-TR') + '° ' + (aci < 0 ? 'saat yönünde' : 'saat yönünün tersine')
+              : 'Gerekmedi'}
+          </dd>
+        </div>
+        <div>
           <dt>Referans kaydırması</dt>
           <dd>{hareket || 'Gerekmedi'}</dd>
         </div>
@@ -183,12 +191,10 @@ function Hazirlik({ data, kapat }) {
         </div>
         <div>
           <dt>İncelenen alan</dt>
-          <dd>
-            {a - x} × {b - y} px
-          </dd>
+          <dd>{aci ? oran(kapsama, 1) : `${a - x} × ${b - y} px`}</dd>
         </div>
       </dl>
-      {hareket && (
+      {(hareket || aci !== 0) && (
         <p className="kucuk mt-3">
           Kontrol kartı sabit tutuldu. Örtüşmeyen kenarlar karşılaştırma dışında kaldı. Kutular kontrol
           görüntüsünün koordinatlarını kullanır.
@@ -204,8 +210,8 @@ function Yardim({ kapat }) {
       <h3>1 · Görüntüleri seç</h3>
       <p>
         Yeni analiz ile bir DeepPCB örneği seç veya sağlam kart ve kontrol kartı görüntülerini yükle.
-        Açı, kadraj ve en-boy oranı aynı olmalı. Gerekirse referans, kontrol görüntüsünün boyutuna
-        ölçeklenir ve her eksende en fazla 12 piksel kaydırılır. Düzeltmeleri Ön işlem bölümünde görebilirsin.
+        Kadraj ve en-boy oranı aynı olmalı. Referans gerekirse kontrol görüntüsüne göre ölçeklenir,
+        en fazla 5° döndürülür ve her eksende 12 piksele kadar kaydırılır. Düzeltmeleri Ön işlem bölümünde görebilirsin.
       </p>
       <h3>2 · Bulguyu karşılaştır</h3>
       <p>
