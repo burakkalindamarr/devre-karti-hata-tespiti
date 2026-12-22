@@ -8,6 +8,7 @@ import numpy as np
 import pandas as pd
 
 from aday_filtre import hata_bul_filtreli, ikili_kesit
+from dogrula import iou
 from goruntu_isleme import SONUCLAR, isaretle, kart_oku
 from veri_hazirla import HATALAR
 
@@ -49,6 +50,40 @@ def bolgeleri_siniflandir(model, referans, kontrol, kutular, ikili=None):
         return np.empty((0, len(HATALAR)), dtype=np.float32)
     bolgeler = [bolge_hazirla(referans, kontrol, kutu, ikili) for kutu in kutular]
     return model(np.stack(bolgeler), training=False).numpy()
+
+
+def yollar_birlesti_mi(ilk, son):
+    """Kontroldeki yeni bakır, referansta ayrı olan iki yolu birleştiriyor mu?"""
+    _, once = cv2.connectedComponents(np.uint8(ilk == 0))
+    _, sonra = cv2.connectedComponents(np.uint8(son == 0))
+    yeni = sonra[(ilk != 0) & (son == 0)]
+    if not yeni.size:
+        return False
+    # En çok yeni bakır içeren parçanın hangi eski yolları kapsadığını say.
+    parca = np.bincount(yeni).argmax()
+    alanlar = np.bincount(once[sonra == parca])[1:]
+    return np.count_nonzero(alanlar >= ilk.size * .05) >= 2
+
+
+def kisa_devre_kutulari(kutular, puanlar, ref, kontrol, ayarlar):
+    """Sadece doğrulanan kısa devrelerin sonuç kutusuna çevredeki yolları ekle."""
+    if not ayarlar.get("ikili"):
+        return kutular
+    h, w = kontrol.shape
+    sonuc = list(kutular)
+    for i, (x, y, a, b) in enumerate(kutular):
+        if puanlar[i].argmax() + 1 != 2:  # Kısa devre
+            continue
+        ilk, son = ikili_kesit(ref[y:b, x:a], kontrol[y:b, x:a], ayarlar["ikili"])
+        if not yollar_birlesti_mi(ilk, son):
+            continue
+        # Uzun kenarın %15'i kadar genişlet, ince köprülerde kalınlığın yarısını aşma.
+        kalinlik = min(a - x, b - y) - 2 * ayarlar["pay"]
+        pay = max(0, min(round(max(a - x, b - y) * .15), kalinlik // 2))
+        yeni = (max(0, x - pay), max(0, y - pay), min(w, a + pay), min(h, b + pay))
+        if not any(i != j and iou(yeni, diger) > 0 for j, diger in enumerate(sonuc)):
+            sonuc[i] = yeni
+    return sonuc
 
 
 def sonuc_tablosu(kutular, puanlar):

@@ -68,7 +68,7 @@ export function Adimlar({ data }) {
       'sonuc',
       'Filtreleme ve sınıflandırma',
       data.hazirlik?.ikili
-        ? 'Aday kesitleri ortak bir Otsu eşiğiyle siyah beyaza çevrilir. Rastgele orman adayları eler, CNN kalanların türünü tahmin eder.'
+        ? 'Otsu ile ikili kesitler hazırlanır. Rastgele orman adayları eler, CNN türü belirler. Kısa devrede iki yol birleşiyorsa kutu genişletilebilir.'
         : 'Rastgele orman, değişimin yönüne, yoğunluğuna ve kutu boyutuna göre adayları eler. CNN kalan bölgelerin türünü tahmin eder.',
     ],
   ]

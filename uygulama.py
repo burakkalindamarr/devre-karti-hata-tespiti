@@ -17,7 +17,7 @@ from aday_filtre import ESIK, ORNEKLER, hata_bul_filtreli, model_izi
 from arayuz_veri import cift_kontrol, guvenli_oku, liste_oku, rapor_indir
 from goruntu_isleme import SONUCLAR, cift_oku, isaretle, kutulari_bul
 from on_isleme import referansi_olcekle, yuklemeyi_hazirla
-from siniflandir import MODEL, bolgeleri_siniflandir, model_yukle, sonuc_tablosu
+from siniflandir import MODEL, bolgeleri_siniflandir, kisa_devre_kutulari, model_yukle, sonuc_tablosu
 from veri_hazirla import HATALAR, etiketleri_oku
 from dogrula import eslestir, iou
 
@@ -88,6 +88,7 @@ def incele(no, ref, kontrol, hazirlik=None):
     with kilit:
         model = ag(MODEL.stat().st_mtime_ns)
         puanlar = bolgeleri_siniflandir(model, ref, kontrol, kutular, ayarlar.get("ikili"))
+    kutular = kisa_devre_kutulari(kutular, puanlar, ref, kontrol, ayarlar)
     tablo = sonuc_tablosu(kutular, puanlar)
     resim = isaretle(kontrol, kutular)
     rapor = rapor_indir(no, tablo, resim, hazirlik)
