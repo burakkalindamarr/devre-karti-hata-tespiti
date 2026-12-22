@@ -26,7 +26,7 @@ function Kiyas({ data }) {
         />
         <div className="deney-resim">
           <img src={data.goruntuler.kontrol} alt="Kontrol kartı" />
-          <svg viewBox="0 0 640 640">
+          <svg viewBox={`0 0 ${data.genislik} ${data.yukseklik}`}>
             {rows.map(({ g, t, k }, i) => (
               <g key={i} opacity={aktif === null || aktif === i ? 1 : 0.16}>
                 {[

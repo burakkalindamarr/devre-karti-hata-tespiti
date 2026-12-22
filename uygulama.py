@@ -16,7 +16,7 @@ from starlette.middleware.trustedhost import TrustedHostMiddleware
 from aday_filtre import ORNEKLER, hata_bul_filtreli, model_izi
 from arayuz_veri import cift_kontrol, guvenli_oku, liste_oku, rapor_indir
 from goruntu_isleme import SONUCLAR, cift_oku, isaretle, kutulari_bul
-from on_isleme import yuklemeyi_hazirla
+from on_isleme import referansi_olcekle, yuklemeyi_hazirla
 from siniflandir import MODEL, bolgeleri_siniflandir, model_yukle, sonuc_tablosu
 from veri_hazirla import HATALAR, etiketleri_oku
 from dogrula import eslestir, iou
@@ -24,6 +24,8 @@ from dogrula import eslestir, iou
 WEB = Path(__file__).resolve().parent / "web" / "dist"
 PERF = SONUCLAR / "performans"
 SINIR = 5 * 1024 * 1024
+# Uygulamanın ürettiği 4096 × 4096 gri PNG, kaynak JPEG'den büyük olabilir.
+FARK_SINIRI = 17 * 1024 * 1024
 kilit = Lock()
 app = FastAPI(title="PCB Vision", docs_url=None, redoc_url=None, openapi_url=None)
 app.add_middleware(TrustedHostMiddleware, allowed_hosts=["127.0.0.1", "localhost", "testserver"])
@@ -36,8 +38,9 @@ async def yerel_istek(istek, sonraki):
         if kaynak and kaynak not in (f"http://{istek.headers['host']}", "http://127.0.0.1:5173"):
             return JSONResponse({"detail": "Yükleme yalnızca yerel arayüzden yapılabilir."}, 403)
         boyut = istek.headers.get("content-length", "")
-        if not boyut.isdigit() or int(boyut) > 2 * SINIR + 16384:
-            return JSONResponse({"detail": "Her dosya en fazla 5 MB olabilir."}, 413)
+        sinir = FARK_SINIRI if istek.url.path == "/api/deney" else 2 * SINIR
+        if not boyut.isdigit() or int(boyut) > sinir + 16384:
+            return JSONResponse({"detail": "Yükleme boyut sınırını aşıyor."}, 413)
     yanit = await sonraki(istek)
     if istek.url.path.startswith("/api/"):
         yanit.headers["Cache-Control"] = "no-store"
@@ -95,7 +98,8 @@ def incele(no, ref, kontrol, hazirlik=None):
     sayilar = dict(eski=len(eski), aday=len(kutulari_bul(ara["birlesik"])), kalan=len(kutular))
     goruntuler = {"referans": ref, "kontrol": kontrol, **ara,
                   "eski": isaretle(kontrol, eski), "sonuc": resim}
-    return dict(no=no, sayilar=sayilar, bulgular=bulgular, rapor=b64encode(rapor).decode("ascii"),
+    return dict(no=no, genislik=kontrol.shape[1], yukseklik=kontrol.shape[0],
+                sayilar=sayilar, bulgular=bulgular, rapor=b64encode(rapor).decode("ascii"),
                 goruntuler={ad: veri_url(g) for ad, g in goruntuler.items()})
 
 
@@ -127,7 +131,10 @@ def karsilastir(bulgular, etiketler):
 def deney(fark: UploadFile, esik: int = Query(170, ge=0, le=255),
           ac: int = Query(0, ge=0, le=5), kapa: int = Query(6, ge=0, le=15)):
     try:
-        ham = guvenli_oku(fark.file.read(SINIR))
+        veri = fark.file.read(FARK_SINIRI + 1)
+        if len(veri) > FARK_SINIRI:
+            raise HTTPException(413, "Fark görüntüsü çok büyük.")
+        ham = guvenli_oku(veri)
         cift_kontrol(ham, ham)
     except ValueError as hata:
         raise HTTPException(422, str(hata)) from hata
@@ -160,8 +167,15 @@ def yukle(referans: UploadFile, kontrol: UploadFile):
         if any(len(v) > SINIR for v in veriler):
             raise HTTPException(413, "Her dosya en fazla 5 MB olabilir.")
         ref, son = [guvenli_oku(v) for v in veriler]
-        no = "K-" + sha256(ref.tobytes() + son.tobytes()).hexdigest()[:8].upper()
+        kimlik = sha256(str((ref.shape, son.shape)).encode())
+        kimlik.update(ref)
+        kimlik.update(son)
+        no = "K-" + kimlik.hexdigest()[:8].upper()
+        ilk_boyut = ref.shape
+        ref = referansi_olcekle(ref, son)
         hizali, duzeltilmis, bilgi = yuklemeyi_hazirla(ref, son)
+        if ilk_boyut != ref.shape:
+            bilgi["referans_boyutu"] = ilk_boyut[::-1]
         sonuc = incele(no, hizali, duzeltilmis, bilgi)
         sonuc["hazirlik"] = bilgi
         sonuc["goruntuler"]["ham_fark"] = veri_url(cv2.absdiff(ref, son))

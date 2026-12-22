@@ -49,6 +49,21 @@ def kayma_bul(ref, kontrol):
     return dx, dy, ilk, en_iyi
 
 
+def referansi_olcekle(ref, kontrol):
+    """Kontrol kartının özgün piksellerini ve koordinatlarını koru."""
+    h, w = kontrol.shape
+    rh, rw = ref.shape
+    if min(h, w, rh, rw) < 64:
+        raise ValueError("Görüntünün her kenarı en az 64 piksel olmalı.")
+    if ref.shape == kontrol.shape:
+        return ref
+    # Yeniden boyutlandırmada kısa kenarda en fazla bir piksel yuvarlama farkı.
+    if abs(w * rh - h * rw) > max(w, h, rw, rh):
+        raise ValueError("En-boy oranları farklı. Aynı alanı gösteren, aynı oranda iki görüntü seç.")
+    yontem = cv2.INTER_AREA if w < rw else cv2.INTER_LINEAR
+    return cv2.resize(ref, (w, h), interpolation=yontem)
+
+
 def yuklemeyi_hazirla(ref, kontrol):
     cift_kontrol(ref, kontrol)
     ref, ref_ton = kontrast_duzelt(ref, "Referans")

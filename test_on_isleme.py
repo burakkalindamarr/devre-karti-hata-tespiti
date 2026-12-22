@@ -6,7 +6,7 @@ import cv2
 import numpy as np
 
 from goruntu_isleme import hata_bul
-from on_isleme import yuklemeyi_hazirla
+from on_isleme import referansi_olcekle, yuklemeyi_hazirla
 from on_isleme_dogrula import kaydir, soluk
 
 
@@ -54,6 +54,27 @@ class OnIslemeTesti(unittest.TestCase):
         self.assertIsNone(bilgi["referans_ton"])
         self.assertIsNotNone(bilgi["kontrol_ton"])
         self.assertFalse(hata_bul(a, b)[0])
+
+    def test_dikdortgen_kartta_kontrol_koordinatlari_korunur(self):
+        for kart in (self.kart[:320], self.kart[:, :320]):
+            with self.subTest(boyut=kart.shape):
+                ref = cv2.resize(kart, None, fx=2, fy=2, interpolation=cv2.INTER_NEAREST)
+                kontrol = kart.copy()
+                kontrol[-45:-30, -60:-50] ^= 255
+                a, b, bilgi = yuklemeyi_hazirla(referansi_olcekle(ref, kontrol), kontrol)
+                h, w = kart.shape
+                self.assertEqual(bilgi["alan"], [0, 0, w, h])
+                np.testing.assert_array_equal(b, kontrol)
+                self.assertEqual(cv2.boundingRect(cv2.absdiff(a, b)), (w-60, h-45, 10, 15))
+
+    def test_olcekleme_sinirlari(self):
+        self.assertIs(referansi_olcekle(self.kart, self.kart), self.kart)
+        buyuk = referansi_olcekle(self.kart[::2, ::2], self.kart)
+        self.assertEqual(buyuk.shape, self.kart.shape)
+        with self.assertRaisesRegex(ValueError, "oran"):
+            referansi_olcekle(self.kart, self.kart[:320])
+        with self.assertRaisesRegex(ValueError, "64"):
+            referansi_olcekle(self.kart[:30, :30], self.kart)
 
     def test_uygunsuz_goruntuler(self):
         for goruntu, mesaj in [

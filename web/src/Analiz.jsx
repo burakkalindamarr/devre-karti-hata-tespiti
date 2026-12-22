@@ -23,17 +23,17 @@ const modlar = [
   ['referans', 'Referans'],
   ['fark', 'Fark'],
 ]
-function Kesit({ src, kutu }) {
+function Kesit({ src, kutu, data: { genislik, yukseklik } }) {
   const [x, y, a, b] = kutu
-  const boy = Math.min(640, Math.max(a - x, b - y) * 1.7)
-  const sol = Math.min(640 - boy, Math.max(0, (x + a - boy) / 2))
-  const ust = Math.min(640 - boy, Math.max(0, (y + b - boy) / 2))
+  const boy = Math.min(genislik, yukseklik, Math.max(a - x, b - y) * 1.7)
+  const sol = Math.min(genislik - boy, Math.max(0, (x + a - boy) / 2))
+  const ust = Math.min(yukseklik - boy, Math.max(0, (y + b - boy) / 2))
   return (
     <div className="kesit">
       <img
         alt=""
         src={src}
-        style={{ width: 64000 / boy + '%', left: (-sol * 100) / boy + '%', top: (-ust * 100) / boy + '%' }}
+        style={{ width: (genislik * 100) / boy + '%', left: (-sol * 100) / boy + '%', top: (-ust * 100) / boy + '%' }}
       />
     </div>
   )
@@ -47,7 +47,7 @@ function Inceleme({ data, bulgu, sec, filtre, renkli, renklendir, odak }) {
   const bas = useRef(),
     alan = useRef(),
     tahta = useRef()
-  const g = data.goruntuler
+  const { genislik, yukseklik, goruntuler: g } = data
   const kaynak = mod === 'tespit' ? 'kontrol' : mod
   const src = (renkli && data.renkler[kaynak]) || g[kaynak]
   const sifirla = () => {
@@ -66,10 +66,11 @@ function Inceleme({ data, bulgu, sec, filtre, renkli, renklendir, odak }) {
     }
     modSec('tespit')
     const [x, y, a, b] = bulgu.kutu
-    const olcek = Math.max(1, Math.min(3.5, 360 / Math.max(a - x, b - y)))
-    kaydir([((320 - (x + a) / 2) * olcek) / 640, ((320 - (y + b) / 2) * olcek) / 640])
+    const pay = Math.max((a - x) / genislik, (b - y) / yukseklik)
+    const olcek = Math.max(1, Math.min(5, 0.56 / pay))
+    kaydir([(0.5 - (x + a) / (2 * genislik)) * olcek, (0.5 - (y + b) / (2 * yukseklik)) * olcek])
     buyut(olcek)
-  }, [bulgu, odak])
+  }, [bulgu, odak, genislik, yukseklik])
   useEffect(() => {
     const fn = (e) => {
       if (e.key === 'Escape' && !document.querySelector('dialog[open]')) {
@@ -104,8 +105,8 @@ function Inceleme({ data, bulgu, sec, filtre, renkli, renklendir, odak }) {
     if (!bas.current) return
     const [x, y, a, b] = bas.current
     const sinir = (n) => Math.min(zoom / 2, Math.max(-zoom / 2, n))
-    const w = tahta.current.offsetWidth
-    kaydir([sinir(a + (e.clientX - x) / w), sinir(b + (e.clientY - y) / w)])
+    const { offsetWidth: w, offsetHeight: h } = tahta.current
+    kaydir([sinir(a + (e.clientX - x) / w), sinir(b + (e.clientY - y) / h)])
   }
   const bitir = () => {
     bas.current = null
@@ -147,6 +148,7 @@ function Inceleme({ data, bulgu, sec, filtre, renkli, renklendir, odak }) {
           className="tahta"
           ref={tahta}
           style={{
+            '--oran': genislik / yukseklik,
             transform: 'translate(' + konum[0] * 100 + '%,' + konum[1] * 100 + '%) scale(' + zoom + ')',
           }}
         >
@@ -166,10 +168,10 @@ function Inceleme({ data, bulgu, sec, filtre, renkli, renklendir, odak }) {
                     className={'kutu ' + (bulgu && s !== bulgu ? 'silik' : '')}
                     style={{
                       '--renk': renk[s.tur],
-                      left: x / 6.4 + '%',
-                      top: y / 6.4 + '%',
-                      width: (a - x) / 6.4 + '%',
-                      height: (b - y) / 6.4 + '%',
+                      left: (x * 100) / genislik + '%',
+                      top: (y * 100) / yukseklik + '%',
+                      width: ((a - x) * 100) / genislik + '%',
+                      height: ((b - y) * 100) / yukseklik + '%',
                       borderWidth: 2 / zoom,
                     }}
                     aria-label={s.id + '. ' + s.ad}
@@ -186,7 +188,7 @@ function Inceleme({ data, bulgu, sec, filtre, renkli, renklendir, odak }) {
       <div className="viewer-status flex items-center justify-between gap-3">
         <span>
           <Scan size={15} />
-          640 × 640 px
+          {genislik} × {yukseklik} px
         </span>
         <div className="zoom">
           <button title="Uzaklaştır" disabled={zoom <= 1} onClick={() => degistir(zoom - 0.5)}>
@@ -299,7 +301,7 @@ function Detay({ data, sec, bulgu, sonraki, odakla }) {
           ['fark', 'Fark'],
         ].map(([k, t]) => (
           <div key={k}>
-            <Kesit src={data.goruntuler[k]} kutu={bulgu.kutu} />
+            <Kesit data={data} src={data.goruntuler[k]} kutu={bulgu.kutu} />
             <span className="muted">{t}</span>
           </div>
         ))}
@@ -387,7 +389,7 @@ export default function Analiz({ data, renkli, renklendir }) {
                   <span className="sira" style={{ '--renk': renk[s.tur] }}>
                     {iki(s.id)}
                   </span>
-                  <Kesit src={renkli ? data.renkler.kontrol : data.goruntuler.kontrol} kutu={s.kutu} />
+                  <Kesit data={data} src={renkli ? data.renkler.kontrol : data.goruntuler.kontrol} kutu={s.kutu} />
                   <span>{s.ad}</span>
                   <span className="mono ml-auto">{puan(s.puan)}</span>
                   <ChevronRight className="muted" size={16} />

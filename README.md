@@ -33,7 +33,7 @@ cd ..
 Sonraki açılışlarda proje klasöründe `python uygulama.py` komutunu çalıştırıp [yerel sayfayı](http://127.0.0.1:5055) açın. Arayüz kodunu değiştirirseniz `web` klasöründe tekrar `pnpm build` çalıştırın.
 
 - **Kart analizi** açıldığında eğitim kümesinden bir örnek gösterilir. Kart numarasına tıklayarak 800 eğitim ve 200 doğrulama örneği arasında arama yapabilirsiniz.
-- **Yeni analiz** için aynı kartın aynı yönde ve ölçekte iki görüntüsü gerekir. Her biri 640 × 640 piksel PNG veya JPEG olmalı. Dosya başına sınır 5 MB. Renkli görünüm yalnızca önizlemedir. Palet simgesiyle analizde kullanılan gri görüntüyü görebilirsiniz.
+- **Yeni analiz** için aynı kartı aynı açı ve kadrajda gösteren iki görüntü seçin. En-boy oranları aynı olmalı. Çözünürlükler farklıysa referans, kontrol görüntüsünün boyutuna ölçeklenir. Her kenar 64–4096 piksel olabilir. PNG veya JPEG dosyası başına sınır 5 MB. Renkli görünüm yalnızca önizlemedir. Palet simgesiyle analizde kullanılan gri görüntüyü görebilirsiniz.
 - **Bulgular** bölümünde bir satıra tıklayınca aynı bölgenin referans, kontrol ve fark görüntüleri açılır. Model puanı, seçilen türün softmax değeridir. Yanlış alarm olasılığını ölçmez.
 - **İşlem adımları** ara görüntüleri, **Performans** ise ayrı tutulan 500 test kartındaki sonuçları ve eğitim eğrilerini gösterir.
 - **Deney** ekranında örnek kartın gerçek etiketlerini tahminlerle karşılaştırabilirsiniz. Aynı kutu en fazla bir kez eşleşir. Yüklenen kartlarda etiket bulunmadığından histogram ve ayarlar açılır. Eşik, açılma ve kapanma yalnızca deney maskesini değiştirir. Varsayılan ayarlar 170 eşik, kapalı açılma ve 13 × 13 kapanmadır.

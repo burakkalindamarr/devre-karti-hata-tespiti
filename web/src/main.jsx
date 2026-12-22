@@ -163,6 +163,12 @@ function Hazirlik({ data, kapat }) {
         Benzer desenler farklı kartlarda da olabilir.
       </p>
       <dl className="hazirlik-listesi">
+        {data.hazirlik.referans_boyutu && (
+          <div>
+            <dt>Referans boyutu</dt>
+            <dd>{data.hazirlik.referans_boyutu.join(' × ')} → {data.genislik} × {data.yukseklik} px</dd>
+          </div>
+        )}
         <div>
           <dt>Referans kaydırması</dt>
           <dd>{hareket || 'Gerekmedi'}</dd>
@@ -198,8 +204,8 @@ function Yardim({ kapat }) {
       <h3>1 · Görüntüleri seç</h3>
       <p>
         Yeni analiz ile bir DeepPCB örneği seç veya sağlam kart ve kontrol kartı görüntülerini yükle.
-        Yüklediğin iki görüntünün yönü ve ölçeği aynı olmalı. Gerekirse referans, kontrol kartına göre her
-        eksende en fazla 12 piksel kaydırılır. Ön işlem düğmesinden yapılan düzeltmeleri inceleyebilirsin.
+        Açı, kadraj ve en-boy oranı aynı olmalı. Gerekirse referans, kontrol görüntüsünün boyutuna
+        ölçeklenir ve her eksende en fazla 12 piksel kaydırılır. Düzeltmeleri Ön işlem bölümünde görebilirsin.
       </p>
       <h3>2 · Bulguyu karşılaştır</h3>
       <p>

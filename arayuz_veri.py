@@ -43,8 +43,8 @@ def cift_kontrol(ref, kontrol):
             raise ValueError("İki görüntü de 8 bit gri seviyede olmalı.")
     if ref.shape != kontrol.shape:
         raise ValueError("Referans ve kontrol kartının boyutları aynı olmalı.")
-    if ref.shape != (640, 640):
-        raise ValueError("Bu model için 640 × 640 piksel boyutunda iki görüntü seçin.")
+    if min(ref.shape) < 64 or max(ref.shape) > 4096:
+        raise ValueError("Görüntünün her kenarı 64 ile 4096 piksel arasında olmalı.")
 
 
 def liste_oku():
@@ -109,6 +109,9 @@ def rapor_indir(numara, tablo, isaretli, hazirlik=None):
             f"Kontrast düzeltmesi · {ton}. Kontrol görüntüsünde incelenen alan · "
             f"({x}, {y}) – ({a}, {b}). Alan dışı değerlendirilmedi.</p>"
         )
+        if hazirlik.get("referans_boyutu"):
+            w, h = hazirlik["referans_boyutu"]
+            hazirlik_notu += f"<p>Referans {w} × {h} pikselden kontrol görüntüsünün boyutuna ölçeklendi.</p>"
     dagilim = "".join(
         f"<li><span>{escape(str(ad))}</span><b>{adet}</b></li>"
         for ad, adet in tablo["tahmin"].value_counts().items()

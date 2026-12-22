@@ -16,7 +16,7 @@ class DeneyTesti(unittest.TestCase):
         self.assertIsNone(sonuc[1]["indeks"])
 
     def test_histogram_ve_esik(self):
-        fark = np.zeros((640, 640), np.uint8)
+        fark = np.zeros((480, 960), np.uint8)
         fark[40:70, 60:100] = 255
         for esik, adet in [(170, 1), (255, 0)]:
             dosya = UploadFile(BytesIO(cv2.imencode(".png", fark)[1].tobytes()))

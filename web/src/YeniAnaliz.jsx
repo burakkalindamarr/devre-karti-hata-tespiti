@@ -140,8 +140,8 @@ export default function YeniAnaliz({ kartlar, mod, kapat, analiz, bekle, hata, b
         {yukle ? (
           <div>
             <p className="muted my-4">
-              Aynı kartın aynı yönde ve ölçekte iki görüntüsünü seç. Her biri 640 × 640 piksel, PNG veya JPEG
-              ve en fazla 5 MB olmalı.
+              Aynı kartı aynı açı ve kadrajda gösteren iki görüntü seç. En-boy oranları aynı olmalı.
+              Her kenar 64–4096 piksel olabilir. PNG veya JPEG, dosya başına en fazla 5 MB.
             </p>
             <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2">
               <Dosya ad="Referans" dosya={dosyalar[0]} sec={(d) => ekle(0, d)} />
@@ -158,8 +158,8 @@ export default function YeniAnaliz({ kartlar, mod, kapat, analiz, bekle, hata, b
               <Dosya ad="Kontrol" dosya={dosyalar[1]} sec={(d) => ekle(1, d)} />
             </div>
             <p className="kucuk mt-4">
-              Kart desenleri karşılaştırılır. Küçük kaymalar (her eksende en fazla 12 px) ve düşük kontrast bu
-              bilgisayarda otomatik düzeltilir.
+              Boyutlar farklıysa referans, kontrol görüntüsüne göre ölçeklenir. Her eksende 12 piksele kadar
+              kayma ve düşük kontrast otomatik düzeltilir.
             </p>
           </div>
         ) : (
