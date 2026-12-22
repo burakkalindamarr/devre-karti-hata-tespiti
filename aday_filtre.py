@@ -17,19 +17,43 @@ ESIK = 170
 OY_SINIRI = 0.50
 
 
-def adaylar(ortalama):
-    maske = cv2.threshold(ortalama, ESIK, 255, cv2.THRESH_BINARY)[1]
+def yukleme_ayarlari(ref, ortalama):
+    """Ara tonlu ve iyi hizalanmış kartlarda zayıf farkları da ara."""
+    ornek = ref[::4, ::4]
+    gurultu = int(np.percentile(ortalama[::4, ::4], 99))
+    # Siyah-beyaz kartlarda veya fark tüm karta yayılmışsa eşik düşürülmez.
+    if np.mean((ornek < 10) | (ornek > 245)) > .5 or gurultu > 12:
+        return ESIK, None
+    # CNN eğitiminde yollar koyu. Koyu zeminli fotoğraflarda tonları ters çevir.
+    zemin = "koyu" if ornek.mean() < 128 else "acik"
+    return max(16, 4 * gurultu), zemin
+
+
+def ikili_kesit(ilk, son, zemin):
+    """Aynı bölgenin iki görüntüsüne ortak bir Otsu eşiği uygula."""
+    tur = cv2.THRESH_BINARY_INV if zemin == "koyu" else cv2.THRESH_BINARY
+    yan_yana = np.hstack((ilk, son))
+    sonuc = cv2.threshold(yan_yana, 0, 255, tur | cv2.THRESH_OTSU)[1]
+    return np.hsplit(sonuc, 2)
+
+
+def adaylar(ortalama, esik=ESIK, pay=13):
+    maske = cv2.threshold(ortalama, esik, 255, cv2.THRESH_BINARY)[1]
     cekirdek = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (13, 13))
     birlesik = cv2.morphologyEx(maske, cv2.MORPH_CLOSE, cekirdek)
-    return kutulari_bul(birlesik), maske, birlesik
+    return kutulari_bul(birlesik, pay), maske, birlesik
 
 
-def ozellikler(ref, kontrol, ortalama, kutu):
+def ozellikler(ref, kontrol, ortalama, kutu, ikili=None):
     """Kutunun tamamında ve merkezinde değişimin yönünü ve yoğunluğunu ölç."""
     x, y, a, b = kutu
     en, boy = a - x, b - y
     ton = ortalama[y:b, x:a]
-    fark = kontrol[y:b, x:a].astype(np.int16) - ref[y:b, x:a]
+    ilk, son = ref[y:b, x:a], kontrol[y:b, x:a]
+    if ikili:
+        ilk, son = ikili_kesit(ilk, son, ikili)
+        ton = cv2.blur(cv2.absdiff(ilk, son), (5, 5))
+    fark = son.astype(np.int16) - ilk
     satir = [min(en, boy), max(en, boy), en * boy, ton.max()]
     for pay in (0, 9):
         alan = np.s_[pay:boy-pay, pay:en-pay]
@@ -70,21 +94,29 @@ def model_izi(cnn):
     return sha256(cnn.read_bytes() + ORNEKLER.read_bytes() + str((ESIK, OY_SINIRI)).encode()).hexdigest()
 
 
-def suz(ref, kontrol, ara):
-    kutular, ara["hassas"], ara["birlesik"] = adaylar(ara["ortalama"])
+def suz(ref, kontrol, ara, hazirlik=None):
+    esik, ikili, pay = ESIK, None, 13
+    if hazirlik is not None:
+        esik, ikili = yukleme_ayarlari(ref, ara["ortalama"])
+        if ikili:
+            pay = 15
+        hazirlik.update(esik=esik, ikili=ikili, pay=pay)
+    kutular, ara["hassas"], ara["birlesik"] = adaylar(ara["ortalama"], esik, pay)
     if not kutular:
         return []
+    if len(kutular) > 2000:
+        raise ValueError("Çok fazla farklı bölge var. Kartların hizasını ve ışığı kontrol edin.")
     if not ORNEKLER.is_file():
         raise FileNotFoundError("Önce python aday_filtre.py komutunu çalıştırın.")
     orman = filtre_yukle(ORNEKLER.stat().st_mtime_ns)
-    x = [ozellikler(ref, kontrol, ara["ortalama"], k) for k in kutular]
+    x = [ozellikler(ref, kontrol, ara["ortalama"], k, ikili) for k in kutular]
     puan = orman.predict_proba(x)[:, 1]
     return [k for k, p in zip(kutular, puan) if p >= OY_SINIRI]
 
 
-def hata_bul_filtreli(ref, kontrol):
+def hata_bul_filtreli(ref, kontrol, hazirlik=None):
     _, ara = hata_bul(ref, kontrol)
-    return suz(ref, kontrol, ara), ara
+    return suz(ref, kontrol, ara, hazirlik), ara
 
 
 if __name__ == "__main__":

@@ -190,6 +190,10 @@ function Hazirlik({ data, kapat }) {
           <dd>{ton(kontrol_ton)}</dd>
         </div>
         <div>
+          <dt>Fark eşiği</dt>
+          <dd>{data.esik}</dd>
+        </div>
+        <div>
           <dt>İncelenen alan</dt>
           <dd>{aci ? oran(kapsama, 1) : `${a - x} × ${b - y} px`}</dd>
         </div>
@@ -249,6 +253,7 @@ function Uygulama() {
     [bekle, beklet] = useState(true)
   const data = gecmis[0]
   const goster = (yeni, yonlendir = true) => {
+    renklendir(!yeni.hazirlik)
     kaydet((liste) => [yeni, ...liste.filter((k) => k.no !== yeni.no)].slice(0, 5))
     ac('')
     bildir('')

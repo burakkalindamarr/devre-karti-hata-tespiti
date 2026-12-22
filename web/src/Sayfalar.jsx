@@ -14,7 +14,7 @@ export function Genel({ gecmis, goster, analiz, perf, kartlar }) {
         </div>
         {gecmis.map((k) => (
           <button key={k.no} className="satir" onClick={() => goster(k)}>
-            <img className="w-11 rounded-md" src={k.renkler.kontrol} alt="" />
+            <img className="w-11 rounded-md" src={k.hazirlik ? k.goruntuler.kontrol : k.renkler.kontrol} alt="" />
             <strong className="mono">#{k.no}</strong>
             <span className="muted hidden sm:block">{kaynak(k)}</span>
             <span className="ml-auto">{k.bulgular.length} bölge</span>
@@ -44,32 +44,34 @@ export function Genel({ gecmis, goster, analiz, perf, kartlar }) {
   )
 }
 
-const adimlar = [
-  ['referans', 'Referans kart', 'Sağlam kartın gri tonlamalı görüntüsü karşılaştırma için temel alınır.'],
-  ['kontrol', 'Kontrol kartı', 'Aynı ölçekte ve aynı hizada olması gereken ikinci görüntüde hata aranır.'],
-  [
-    'fark',
-    'Mutlak fark',
-    'İki görüntünün karşılıklı piksel değerleri arasındaki farkın mutlak değeri alınır. Farklı alanlar açık renkte görünür.',
-  ],
-  [
-    'ortalama',
-    'Ortalama filtresi',
-    'Her pikselin çevresindeki 5 × 5 alanın ortalaması alınır. Böylece yol kenarlarındaki ince izlerin etkisi azalır.',
-  ],
-  ['hassas', 'Eşikleme', 'Ortalama fark değeri 170’i aşan pikseller beyaz, diğerleri siyah yapılır.'],
-  [
-    'birlesik',
-    'Kapanma ve aday bölgeler',
-    '13 × 13 çekirdekle kapanma uygulanır. Her dış kontura kart sınırları içinde 13 piksel pay eklenir.',
-  ],
-  [
-    'sonuc',
-    'Filtreleme ve sınıflandırma',
-    'Rastgele orman, değişimin yönüne, yoğunluğuna ve kutu boyutuna göre adayları eler. CNN kalan bölgelerin türünü tahmin eder.',
-  ],
-]
 export function Adimlar({ data }) {
+  const adimlar = [
+    ['referans', 'Referans kart', 'Sağlam kartın gri tonlamalı görüntüsü karşılaştırma için temel alınır.'],
+    ['kontrol', 'Kontrol kartı', 'Aynı ölçekte ve aynı hizada olması gereken ikinci görüntüde hata aranır.'],
+    [
+      'fark',
+      'Mutlak fark',
+      'İki görüntünün karşılıklı piksel değerleri arasındaki farkın mutlak değeri alınır. Farklı alanlar açık renkte görünür.',
+    ],
+    [
+      'ortalama',
+      'Ortalama filtresi',
+      'Her pikselin çevresindeki 5 × 5 alanın ortalaması alınır. Böylece yol kenarlarındaki ince izlerin etkisi azalır.',
+    ],
+    ['hassas', 'Eşikleme', `Ortalama farkı ${data.esik} değerini aşan pikseller beyaz, diğerleri siyah yapılır.`],
+    [
+      'birlesik',
+      'Kapanma ve aday bölgeler',
+      `13 × 13 çekirdekle kapanma uygulanır. Her dış kontura kart sınırları içinde ${data.pay} piksel pay eklenir.`,
+    ],
+    [
+      'sonuc',
+      'Filtreleme ve sınıflandırma',
+      data.hazirlik?.ikili
+        ? 'Aday kesitleri ortak bir Otsu eşiğiyle siyah beyaza çevrilir. Rastgele orman adayları eler, CNN kalanların türünü tahmin eder.'
+        : 'Rastgele orman, değişimin yönüne, yoğunluğuna ve kutu boyutuna göre adayları eler. CNN kalan bölgelerin türünü tahmin eder.',
+    ],
+  ]
   const [i, git] = useState(0)
   const [ad, baslik, aciklama] = adimlar[i]
   const src = data.goruntuler[ad]

@@ -7,7 +7,7 @@ import cv2
 import numpy as np
 import pandas as pd
 
-from aday_filtre import hata_bul_filtreli
+from aday_filtre import hata_bul_filtreli, ikili_kesit
 from goruntu_isleme import SONUCLAR, isaretle, kart_oku
 from veri_hazirla import HATALAR
 
@@ -15,7 +15,7 @@ BOYUT = 32
 MODEL = Path(__file__).resolve().parent / "modeller" / "kart_cnn.keras"
 
 
-def bolge_hazirla(referans, kontrol, kutu):
+def bolge_hazirla(referans, kontrol, kutu, ikili=None):
     """İki kartın aynı bölümünü ve farkını tek bir görüntüde birleştir."""
     x1, y1, x2, y2 = kutu
     h, w = referans.shape
@@ -23,6 +23,8 @@ def bolge_hazirla(referans, kontrol, kutu):
         raise ValueError("Kart boyutları veya kutu sınırları uygun değil.")
     ilk = referans[y1:y2, x1:x2]
     son = kontrol[y1:y2, x1:x2]
+    if ikili:
+        ilk, son = ikili_kesit(ilk, son, ikili)
     fark = cv2.absdiff(ilk, son)
     bolge = cv2.merge([ilk, son, fark])
     return cv2.resize(bolge, (BOYUT, BOYUT), interpolation=cv2.INTER_AREA)
@@ -41,11 +43,11 @@ def tahmin_et(model, referans, kontrol):
     return kutular, bolgeleri_siniflandir(model, referans, kontrol, kutular)
 
 
-def bolgeleri_siniflandir(model, referans, kontrol, kutular):
+def bolgeleri_siniflandir(model, referans, kontrol, kutular, ikili=None):
     """Arayüzde ara görüntülerle birlikte bulunan kutuları yeniden hesaplama."""
     if not kutular:
         return np.empty((0, len(HATALAR)), dtype=np.float32)
-    bolgeler = [bolge_hazirla(referans, kontrol, kutu) for kutu in kutular]
+    bolgeler = [bolge_hazirla(referans, kontrol, kutu, ikili) for kutu in kutular]
     return model(np.stack(bolgeler), training=False).numpy()
 
 

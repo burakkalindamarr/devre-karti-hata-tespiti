@@ -13,7 +13,7 @@ from fastapi.responses import FileResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
-from aday_filtre import ORNEKLER, hata_bul_filtreli, model_izi
+from aday_filtre import ESIK, ORNEKLER, hata_bul_filtreli, model_izi
 from arayuz_veri import cift_kontrol, guvenli_oku, liste_oku, rapor_indir
 from goruntu_isleme import SONUCLAR, cift_oku, isaretle, kutulari_bul
 from on_isleme import referansi_olcekle, yuklemeyi_hazirla
@@ -81,12 +81,13 @@ def incele(no, ref, kontrol, hazirlik=None):
         raise HTTPException(503, "Model bulunamadı. Önce python model_egit.py komutunu çalıştırın.")
     if not ORNEKLER.is_file():
         raise HTTPException(503, "Önce python aday_filtre.py komutunu çalıştırın.")
-    kutular, ara = hata_bul_filtreli(ref, kontrol)
+    kutular, ara = hata_bul_filtreli(ref, kontrol, hazirlik)
+    ayarlar = hazirlik or {}
     if len(kutular) > 250:
         raise ValueError("Çok sayıda bölge bulundu. Kartların hizasını ve ölçeğini kontrol edin.")
     with kilit:
         model = ag(MODEL.stat().st_mtime_ns)
-        puanlar = bolgeleri_siniflandir(model, ref, kontrol, kutular)
+        puanlar = bolgeleri_siniflandir(model, ref, kontrol, kutular, ayarlar.get("ikili"))
     tablo = sonuc_tablosu(kutular, puanlar)
     resim = isaretle(kontrol, kutular)
     rapor = rapor_indir(no, tablo, resim, hazirlik)
@@ -99,6 +100,7 @@ def incele(no, ref, kontrol, hazirlik=None):
     goruntuler = {"referans": ref, "kontrol": kontrol, **ara,
                   "eski": isaretle(kontrol, eski), "sonuc": resim}
     return dict(no=no, genislik=kontrol.shape[1], yukseklik=kontrol.shape[0],
+                esik=ayarlar.get("esik", ESIK), pay=ayarlar.get("pay", 13),
                 sayilar=sayilar, bulgular=bulgular, rapor=b64encode(rapor).decode("ascii"),
                 goruntuler={ad: veri_url(g) for ad, g in goruntuler.items()})
 
@@ -128,7 +130,7 @@ def karsilastir(bulgular, etiketler):
 
 
 @app.post("/api/deney")
-def deney(fark: UploadFile, esik: int = Query(170, ge=0, le=255),
+def deney(fark: UploadFile, esik: int = Query(ESIK, ge=0, le=255),
           ac: int = Query(0, ge=0, le=5), kapa: int = Query(6, ge=0, le=15)):
     try:
         veri = fark.file.read(FARK_SINIRI + 1)

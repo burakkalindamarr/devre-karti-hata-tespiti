@@ -36,16 +36,17 @@ Sonraki açılışlarda proje klasöründe `python uygulama.py` komutunu çalı�
 - **Yeni analiz** için aynı kartı aynı kadrajda gösteren iki görüntü seçin. En-boy oranları aynı olmalı. Çözünürlükler farklıysa referans, kontrol görüntüsünün boyutuna ölçeklenir. Her kenar 64–4096 piksel olabilir. PNG veya JPEG dosyası başına sınır 5 MB. Renkli görünüm yalnızca önizlemedir. Palet simgesiyle analizde kullanılan gri görüntüyü görebilirsiniz.
 - **Bulgular** bölümünde bir satıra tıklayınca aynı bölgenin referans, kontrol ve fark görüntüleri açılır. Model puanı, seçilen türün softmax değeridir. Yanlış alarm olasılığını ölçmez.
 - **İşlem adımları** ara görüntüleri, **Performans** ise ayrı tutulan 500 test kartındaki sonuçları ve eğitim eğrilerini gösterir.
-- **Deney** ekranında örnek kartın gerçek etiketlerini tahminlerle karşılaştırabilirsiniz. Aynı kutu en fazla bir kez eşleşir. Yüklenen kartlarda etiket bulunmadığından histogram ve ayarlar açılır. Eşik, açılma ve kapanma yalnızca deney maskesini değiştirir. Varsayılan ayarlar 170 eşik, kapalı açılma ve 13 × 13 kapanmadır.
+- **Deney** ekranında örnek kartın gerçek etiketlerini tahminlerle karşılaştırabilirsiniz. Aynı kutu en fazla bir kez eşleşir. Yüklenen kartlarda etiket bulunmadığından histogram ve ayarlar açılır. Eşik, açılma ve kapanma yalnızca deney maskesini değiştirir. Başlangıçta kartın kendi fark eşiği kullanılır. Açılma kapalıdır, kapanma 13 × 13 boyutundadır.
 - **Rapor indir** ile yazdırılabilir HTML raporu, CSV tablosu veya işaretli PNG kaydedebilirsiniz. Son beş analiz sekmenin belleğinde tutulur ve sayfa yenilendiğinde silinir.
 
 ### Yüklenen kartları hazırlama
 
-Yükleme sonrası **Ön işlem** düğmesiyle düzeltme öncesi ve sonrası fark görüntülerini karşılaştırabilirsiniz. Hazır DeepPCB örnekleri ve kayıtlı test ölçümleri bu adımdan geçmez.
+Yüklenen görüntüler gri tonlarda açılır. Palet düğmesiyle renkli önizlemeye geçebilirsiniz. **Ön işlem** düğmesiyle düzeltme öncesi ve sonrası fark görüntülerini karşılaştırabilirsiniz. Hazır DeepPCB örnekleri ve kayıtlı test ölçümleri bu adımdan geçmez.
 
 1. Her görüntünün ton aralığını histogramın %0,5 ve %99,5 noktalarından hesaplıyorum. Aralık 32 seviyeden darsa görüntüyü reddediyorum. 32–239 arasındaysa tonları 0–255 aralığına yayıyorum.
 2. Referansın ortasındaki deseni kontrol kartında OpenCV şablon eşleştirmesi ile arıyorum. En iyi normalize korelasyon 0,80’in altındaysa işlem duruyor. Benzer desenli kartlar bu kontrolden geçebilir. Ekrandaki benzerlik değeri bir olasılık değil.
 3. Uyum düşükse küçük kopyalarda farklı açıları deniyorum. Eşleşme belirgin şekilde iyileşirse referansı en fazla 5° döndürüyorum. Her eksende en fazla 12 piksel kaydırma yapılabiliyor. Kontrol kartı sabit kalıyor. Örtüşmeyen köşeler ve kenarlar karşılaştırma dışında kalıyor. Perspektif düzeltmesi yok.
+4. Ara tonları baskın ve arka plan farkı düşük yüklemelerde eşiği görüntüye göre seçiyorum. 5 × 5 ortalama farkın yüzde 99’luk diliminin dört katını kullanıyorum. Alt sınır 16. Aday kutularına 15 piksel pay ekliyorum. Her adayın referans ve kontrol kesitlerini aynı Otsu eşiğiyle ikili görüntüye çeviriyorum. Zemin koyuysa tonları ters çeviriyorum. Bu kesitleri hem rastgele ormana hem CNN’e veriyorum. Diğer kartlarda eşik 170 ve pay 13 piksel kalıyor.
 
 `python on_isleme_dogrula.py` ile klasik yöntemin 200 doğrulama kartındaki konum F1 skorlarını karşılaştırabilirsiniz. Kontrol kartıyla birlikte etiket kutularını da kaydırdım. Reddedilen kartların etiketlerini kaçan hata olarak saydım.
 

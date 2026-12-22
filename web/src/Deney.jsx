@@ -86,8 +86,8 @@ function Kiyas({ data }) {
     </div>
   )
 }
-const ilk = [170, 0, 6]
 function Ayarlar({ data }) {
+  const ilk = [data.esik, 0, 6]
   const [ayar, ata] = useState(ilk),
     [son, set] = useState(null),
     [hata, bildir] = useState('')
