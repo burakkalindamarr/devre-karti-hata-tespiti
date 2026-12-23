@@ -13,13 +13,13 @@ from fastapi.responses import FileResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
-from aday_filtre import ESIK, ORNEKLER, hata_bul_filtreli, model_izi
-from arayuz_veri import cift_kontrol, guvenli_oku, liste_oku, rapor_indir
-from goruntu_isleme import SONUCLAR, cift_oku, isaretle, kutulari_bul
-from on_isleme import referansi_olcekle, yuklemeyi_hazirla
-from siniflandir import MODEL, bolgeleri_siniflandir, kisa_devre_kutulari, model_yukle, sonuc_tablosu
-from veri_hazirla import HATALAR, etiketleri_oku
-from dogrula import eslestir, iou
+from kart.aday_filtre import ESIK, ORNEKLER, hata_bul_filtreli, model_izi
+from kart.arayuz_veri import cift_kontrol, guvenli_oku, liste_oku, rapor_indir
+from kart.goruntu_isleme import SONUCLAR, cift_oku, isaretle, kutulari_bul, maskele
+from kart.on_isleme import referansi_olcekle, yuklemeyi_hazirla
+from kart.siniflandir import MODEL, bolgeleri_siniflandir, kisa_devre_kutulari, model_yukle, sonuc_tablosu
+from egitim.veri_hazirla import HATALAR, etiketleri_oku
+from kart.eslestirme import eslestir, iou
 
 WEB = Path(__file__).resolve().parent / "web" / "dist"
 PERF = SONUCLAR / "performans"
@@ -65,7 +65,7 @@ def kart(no):
     try:
         liste = liste_oku()
     except FileNotFoundError:
-        raise HTTPException(503, "Önce veri_indir.py ve veri_hazirla.py dosyalarını çalıştırın.")
+        raise HTTPException(503, "Önce python -m egitim.veri_indir ve python -m egitim.veri_hazirla komutlarını çalıştırın.")
     secim = liste[liste.no == no]
     if secim.empty:
         raise HTTPException(404, "Bu numaraya ait bir örnek yok.")
@@ -78,9 +78,9 @@ def kart(no):
 def incele(no, ref, kontrol, hazirlik=None):
     cift_kontrol(ref, kontrol)
     if not MODEL.is_file():
-        raise HTTPException(503, "Model bulunamadı. Önce python model_egit.py komutunu çalıştırın.")
+        raise HTTPException(503, "Model bulunamadı. Önce python -m egitim.model_egit komutunu çalıştırın.")
     if not ORNEKLER.is_file():
-        raise HTTPException(503, "Önce python aday_filtre.py komutunu çalıştırın.")
+        raise HTTPException(503, "Önce python -m kart.aday_filtre komutunu çalıştırın.")
     kutular, ara = hata_bul_filtreli(ref, kontrol, hazirlik)
     ayarlar = hazirlik or {}
     if len(kutular) > 250:
@@ -96,10 +96,8 @@ def incele(no, ref, kontrol, hazirlik=None):
     for s in tablo.itertuples():
         bulgular.append(dict(id=s.Index, tur=s.tur, ad=s.tahmin, puan=s.puan,
                              kutu=[s.x1, s.y1, s.x2, s.y2]))
-    eski = kutulari_bul(ara["kapanma"])
-    sayilar = dict(eski=len(eski), aday=len(kutulari_bul(ara["birlesik"])), kalan=len(kutular))
-    goruntuler = {"referans": ref, "kontrol": kontrol, **ara,
-                  "eski": isaretle(kontrol, eski), "sonuc": resim}
+    sayilar = dict(aday=len(kutulari_bul(ara["birlesik"])), kalan=len(kutular))
+    goruntuler = {"referans": ref, "kontrol": kontrol, **ara, "sonuc": resim}
     return dict(no=no, genislik=kontrol.shape[1], yukseklik=kontrol.shape[0],
                 esik=ayarlar.get("esik", ESIK), pay=ayarlar.get("pay", 13),
                 sayilar=sayilar, bulgular=bulgular, rapor=b64encode(rapor).decode("ascii"),
@@ -142,11 +140,7 @@ def deney(fark: UploadFile, esik: int = Query(ESIK, ge=0, le=255),
     except ValueError as hata:
         raise HTTPException(422, str(hata)) from hata
     ort = cv2.blur(ham, (5, 5))
-    maske = cv2.threshold(ort, esik, 255, cv2.THRESH_BINARY)[1]
-    for islem, r in [(cv2.MORPH_OPEN, ac), (cv2.MORPH_CLOSE, kapa)]:
-        if r:
-            cekirdek = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (2*r+1, 2*r+1))
-            maske = cv2.morphologyEx(maske, islem, cekirdek)
+    _, maske = maskele(ort, esik, ac, kapa)
     return dict(maske=veri_url(maske), adet=len(kutulari_bul(maske)),
                 histogram=cv2.calcHist([ort], [0], None, [256], [0, 256]).ravel().astype(int).tolist())
 
@@ -199,7 +193,7 @@ def performans():
         return dict(genel=tablo("genel"), turler=tablo("turler"), matris=tablo("matris"),
                     egitim=egitim.to_dict("records"), sayi=int(kartlar.kart.nunique()), ayni=ayni)
     except FileNotFoundError:
-        raise HTTPException(503, "Test sonuçları eksik. Önce python performans.py komutunu çalıştırın.")
+        raise HTTPException(503, "Test sonuçları eksik. Önce python -m testler.performans komutunu çalıştırın.")
 
 
 @app.get("/")

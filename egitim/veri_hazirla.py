@@ -6,7 +6,7 @@ from pathlib import Path
 import cv2
 import pandas as pd
 
-from veri_indir import VERI
+from egitim.veri_indir import VERI
 
 KOK = VERI / "PCBData"
 HATALAR = {

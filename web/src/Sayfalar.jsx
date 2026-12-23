@@ -353,7 +353,7 @@ export function Performans({ perf, hata }) {
     <div className="sayfa">
       {!perf.ayni && (
         <Uyari>
-          Sonuçlar yüklü modelle eşleşmiyor. Güncellemek için python performans.py komutunu çalıştır.
+          Sonuçlar yüklü modelle eşleşmiyor. Güncellemek için python -m testler.performans komutunu çalıştır.
         </Uyari>
       )}
       <Istatistik perf={perf} />

@@ -1,14 +1,14 @@
 """Kayıtlı modeli ve görüntü işleme adımlarını DeepPCB test kümesinde ölç."""
 
-from aday_filtre import suz, model_izi
+from kart.aday_filtre import suz, model_izi
 
 import numpy as np
 import pandas as pd
 
-from dogrula import eslestir, iou
-from goruntu_isleme import SONUCLAR, cift_oku, hata_bul, kutulari_bul
-from siniflandir import MODEL, bolge_hazirla, model_yukle, bolgeleri_siniflandir
-from veri_hazirla import HATALAR, KOK, VERI, etiketleri_oku
+from kart.eslestirme import eslestir, iou
+from kart.goruntu_isleme import SONUCLAR, cift_oku, hata_bul, kutulari_bul
+from kart.siniflandir import MODEL, bolge_hazirla, model_yukle, bolgeleri_siniflandir
+from egitim.veri_hazirla import HATALAR, KOK, VERI, etiketleri_oku
 
 KLASOR = SONUCLAR / "performans"
 YONTEMLER = ["Eşikleme", "Açılma sonrası", "Kapanma sonrası", "Hassas adaylar", "Filtre sonrası", "Konum ve tür"]

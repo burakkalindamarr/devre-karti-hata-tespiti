@@ -8,7 +8,7 @@ import numpy as np
 import pandas as pd
 from PIL import Image
 
-from arayuz_veri import cift_kontrol, guvenli_oku, liste_oku, rapor_indir
+from kart.arayuz_veri import cift_kontrol, guvenli_oku, liste_oku, rapor_indir
 
 
 def dosya(resim, bicim="PNG", **ayarlar):
@@ -59,7 +59,7 @@ class KartOkumaTesti(unittest.TestCase):
             self.assertIn(yol.name, ("egitim.csv", "dogrulama.csv"))
             return csv_oku(StringIO(f"no,bolum\n00041000,{yol.stem}"), **ayarlar)
 
-        with patch("arayuz_veri.pd.read_csv", side_effect=oku):
+        with patch("kart.arayuz_veri.pd.read_csv", side_effect=oku):
             sonuc = liste_oku()
         self.assertEqual(sonuc.no.tolist(), ["00041000", "00041000"])
         self.assertEqual(sonuc.bolum.tolist(), ["egitim", "dogrulama"])

@@ -2,8 +2,8 @@ import unittest
 
 import numpy as np
 
-from dogrula import eslestir, iou
-from goruntu_isleme import hata_bul, isaretle
+from kart.eslestirme import eslestir, iou
+from kart.goruntu_isleme import hata_bul, isaretle
 
 
 class GoruntuTesti(unittest.TestCase):

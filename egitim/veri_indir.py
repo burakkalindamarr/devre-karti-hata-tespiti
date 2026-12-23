@@ -6,7 +6,7 @@ from tempfile import TemporaryDirectory
 from urllib.request import urlopen
 from zipfile import ZipFile
 
-VERI = Path(__file__).resolve().parent / "veri"
+VERI = Path(__file__).resolve().parents[1] / "veri"
 SURUM = "08e98c4db5922613fb97176eb3d6497d48260cb1"
 ADRES = f"https://codeload.github.com/tangsanli5201/DeepPCB/zip/{SURUM}"
 

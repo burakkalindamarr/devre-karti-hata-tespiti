@@ -7,13 +7,13 @@ import cv2
 import numpy as np
 import pandas as pd
 
-from aday_filtre import hata_bul_filtreli, ikili_kesit
-from dogrula import iou
-from goruntu_isleme import SONUCLAR, isaretle, kart_oku
-from veri_hazirla import HATALAR
+from kart.aday_filtre import hata_bul_filtreli, ikili_kesit
+from kart.eslestirme import iou
+from kart.goruntu_isleme import SONUCLAR, isaretle, kart_oku
+from egitim.veri_hazirla import HATALAR
 
 BOYUT = 32
-MODEL = Path(__file__).resolve().parent / "modeller" / "kart_cnn.keras"
+MODEL = Path(__file__).resolve().parents[1] / "modeller" / "kart_cnn.keras"
 
 
 def bolge_hazirla(referans, kontrol, kutu, ikili=None):
@@ -33,7 +33,7 @@ def bolge_hazirla(referans, kontrol, kutu, ikili=None):
 
 def model_yukle(yol=MODEL):
     if not yol.is_file():
-        raise FileNotFoundError("Model bulunamadı. Önce python model_egit.py çalıştırın.")
+        raise FileNotFoundError("Model bulunamadı. Önce python -m egitim.model_egit çalıştırın.")
     from tensorflow import keras
     return keras.models.load_model(yol, compile=False)
 

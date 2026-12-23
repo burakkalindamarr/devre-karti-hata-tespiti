@@ -2,8 +2,8 @@ import unittest
 
 import numpy as np
 
-from siniflandir import BOYUT, bolge_hazirla, kisa_devre_kutulari, sonuc_tablosu, tahmin_et
-from veri_hazirla import HATALAR
+from kart.siniflandir import BOYUT, bolge_hazirla, kisa_devre_kutulari, sonuc_tablosu, tahmin_et
+from egitim.veri_hazirla import HATALAR
 
 
 class SinifTesti(unittest.TestCase):

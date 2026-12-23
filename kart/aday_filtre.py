@@ -8,9 +8,9 @@ import numpy as np
 import pandas as pd
 from sklearn.ensemble import RandomForestClassifier
 
-from dogrula import eslestir
-from goruntu_isleme import cift_oku, hata_bul, kutulari_bul
-from veri_hazirla import VERI, etiketleri_oku
+from kart.eslestirme import eslestir
+from kart.goruntu_isleme import cift_oku, fark_hesapla, kutulari_bul, maskele
+from egitim.veri_hazirla import VERI, etiketleri_oku
 
 ORNEKLER = VERI.parent / "modeller" / "adaylar.npz"
 ESIK = 170
@@ -38,9 +38,7 @@ def ikili_kesit(ilk, son, zemin):
 
 
 def adaylar(ortalama, esik=ESIK, pay=13):
-    maske = cv2.threshold(ortalama, esik, 255, cv2.THRESH_BINARY)[1]
-    cekirdek = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (13, 13))
-    birlesik = cv2.morphologyEx(maske, cv2.MORPH_CLOSE, cekirdek)
+    maske, birlesik = maskele(ortalama, esik)
     return kutulari_bul(birlesik, pay), maske, birlesik
 
 
@@ -71,7 +69,7 @@ def hazirla():
     x, y = [], []
     for kart in pd.read_csv(VERI / "egitim.csv", dtype=str).itertuples():
         ref, kontrol = cift_oku(kart)
-        ortalama = cv2.blur(cv2.absdiff(ref, kontrol), (5, 5))
+        _, ortalama = fark_hesapla(ref, kontrol)
         kutular, _, _ = adaylar(ortalama)
         esler = eslestir(kutular, list(etiketleri_oku(kart.etiket)))
         for i, kutu in enumerate(kutular):
@@ -107,7 +105,7 @@ def suz(ref, kontrol, ara, hazirlik=None):
     if len(kutular) > 2000:
         raise ValueError("Çok fazla farklı bölge var. Kartların hizasını ve ışığı kontrol edin.")
     if not ORNEKLER.is_file():
-        raise FileNotFoundError("Önce python aday_filtre.py komutunu çalıştırın.")
+        raise FileNotFoundError("Önce python -m kart.aday_filtre komutunu çalıştırın.")
     orman = filtre_yukle(ORNEKLER.stat().st_mtime_ns)
     x = [ozellikler(ref, kontrol, ara["ortalama"], k, ikili) for k in kutular]
     puan = orman.predict_proba(x)[:, 1]
@@ -115,7 +113,8 @@ def suz(ref, kontrol, ara, hazirlik=None):
 
 
 def hata_bul_filtreli(ref, kontrol, hazirlik=None):
-    _, ara = hata_bul(ref, kontrol)
+    fark, ortalama = fark_hesapla(ref, kontrol)
+    ara = {"fark": fark, "ortalama": ortalama}
     return suz(ref, kontrol, ara, hazirlik), ara
 
 

@@ -6,7 +6,7 @@ import cv2
 import numpy as np
 import pandas as pd
 
-from veri_indir import VERI
+from egitim.veri_indir import VERI
 
 SONUCLAR = VERI.parent / "sonuclar"
 
@@ -45,8 +45,8 @@ def kutulari_bul(maske, pay=13):
     return sorted(kutular, key=lambda k: (k[1], k[0]))
 
 
-def hata_bul(referans, kontrol):
-    """Gri görüntülerden aday kutuları ve ara görüntüleri döndür."""
+def fark_hesapla(referans, kontrol):
+    """Görüntü çiftinin mutlak farkını ve yerel ortalamasını hesapla."""
     if referans.shape != kontrol.shape or referans.ndim != 2:
         raise ValueError("İki görüntü aynı boyutta ve gri seviyede olmalı.")
     if referans.dtype != np.uint8 or kontrol.dtype != np.uint8:
@@ -55,6 +55,24 @@ def hata_bul(referans, kontrol):
     fark = cv2.absdiff(referans, kontrol)
     # Yol kenarlarındaki ince izlerin etkisini komşu piksellerle azalt.
     ortalama = cv2.blur(fark, (5, 5))
+    return fark, ortalama
+
+
+def maskele(ortalama, esik, ac=0, kapa=6):
+    """Analiz ve deney ekranında aynı eşikleme ve morfoloji adımlarını uygula."""
+    ham = cv2.threshold(ortalama, esik, 255, cv2.THRESH_BINARY)[1]
+    sonuc = ham
+    for islem, yaricap in [(cv2.MORPH_OPEN, ac), (cv2.MORPH_CLOSE, kapa)]:
+        if yaricap:
+            boy = 2 * yaricap + 1
+            cekirdek = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (boy, boy))
+            sonuc = cv2.morphologyEx(sonuc, islem, cekirdek)
+    return ham, sonuc
+
+
+def hata_bul(referans, kontrol):
+    """Eğitim ve karşılaştırma için açılma ve kapanma adımlarını da üret."""
+    fark, ortalama = fark_hesapla(referans, kontrol)
     _, esik = cv2.threshold(ortalama, 190, 255, cv2.THRESH_BINARY)
 
     # Açılma: önce aşındır, sonra kalan bölgeleri tekrar genişlet.

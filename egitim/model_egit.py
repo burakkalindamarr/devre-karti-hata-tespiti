@@ -5,10 +5,10 @@ import pandas as pd
 from tensorflow import keras
 from tensorflow.keras import layers
 
-from dogrula import eslestir
-from goruntu_isleme import SONUCLAR, cift_oku, hata_bul
-from siniflandir import BOYUT, MODEL, bolge_hazirla
-from veri_hazirla import HATALAR, VERI, etiketleri_oku
+from kart.eslestirme import eslestir
+from kart.goruntu_isleme import SONUCLAR, cift_oku, hata_bul
+from kart.siniflandir import BOYUT, MODEL, bolge_hazirla
+from egitim.veri_hazirla import HATALAR, VERI, etiketleri_oku
 
 
 def veri_oku(bolum):

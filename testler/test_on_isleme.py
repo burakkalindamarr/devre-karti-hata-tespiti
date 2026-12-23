@@ -5,9 +5,9 @@ import unittest
 import cv2
 import numpy as np
 
-from goruntu_isleme import hata_bul
-from on_isleme import referansi_olcekle, yuklemeyi_hazirla
-from on_isleme_dogrula import kaydir, soluk
+from kart.goruntu_isleme import hata_bul
+from kart.on_isleme import referansi_olcekle, yuklemeyi_hazirla
+from testler.dogrula import kaydir, soluk
 
 
 class OnIslemeTesti(unittest.TestCase):

@@ -3,7 +3,7 @@
 import cv2
 import numpy as np
 
-from arayuz_veri import cift_kontrol
+from kart.arayuz_veri import cift_kontrol
 
 # Desteklenen aralığın dışını da ara. Örneğin 13 px kaymayı 12'ye yuvarlama.
 ARAMA = 20

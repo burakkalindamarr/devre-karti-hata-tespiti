@@ -3,8 +3,8 @@ from unittest.mock import patch
 
 import numpy as np
 
-from aday_filtre import hata_bul_filtreli, ozellikler, yukleme_ayarlari, ikili_kesit
-from goruntu_isleme import hata_bul
+from kart.aday_filtre import hata_bul_filtreli, ozellikler, yukleme_ayarlari, ikili_kesit
+from kart.goruntu_isleme import hata_bul
 
 
 class AdayTesti(unittest.TestCase):
@@ -12,7 +12,7 @@ class AdayTesti(unittest.TestCase):
         self.ref = np.zeros((120, 120), dtype=np.uint8)
 
     def test_ayni_kartta_filtre_calismiyor(self):
-        with patch("aday_filtre.filtre_yukle") as yukle:
+        with patch("kart.aday_filtre.filtre_yukle") as yukle:
             self.assertEqual(hata_bul_filtreli(self.ref, self.ref)[0], [])
             yukle.assert_not_called()
 
@@ -34,8 +34,8 @@ class AdayTesti(unittest.TestCase):
         np.testing.assert_array_equal(b, d)
         self.assertEqual((a[45, 55], b[45, 55]), (0, 255))
 
-    @patch("aday_filtre.ORNEKLER")
-    @patch("aday_filtre.filtre_yukle")
+    @patch("kart.aday_filtre.ORNEKLER")
+    @patch("kart.aday_filtre.filtre_yukle")
     def test_zayif_kopuk_yol_filtreye_ulasir(self, yukle, dosya):
         ref = np.full((240, 240), 60, dtype=np.uint8)
         ref[:, 90:105] = 112
@@ -58,8 +58,8 @@ class AdayTesti(unittest.TestCase):
         self.assertEqual(len(x), 22)
         self.assertEqual(x, ozellikler(son, self.ref, son, kutu))
 
-    @patch("aday_filtre.ORNEKLER")
-    @patch("aday_filtre.filtre_yukle")
+    @patch("kart.aday_filtre.ORNEKLER")
+    @patch("kart.aday_filtre.filtre_yukle")
     def test_kucuk_iz_korunur_zayif_aday_elenir(self, yukle, dosya):
         son = self.ref.copy()
         son[30:34, 30:35] = 255

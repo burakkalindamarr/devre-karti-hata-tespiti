@@ -3,7 +3,7 @@ import unittest
 import numpy as np
 import pandas as pd
 
-from performans import bolgeleri_kaydet, matris, tur_ozeti
+from testler.performans import bolgeleri_kaydet, matris, tur_ozeti
 
 
 class PerformansTesti(unittest.TestCase):

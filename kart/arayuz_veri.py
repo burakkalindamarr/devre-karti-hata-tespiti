@@ -9,7 +9,7 @@ import numpy as np
 import pandas as pd
 from PIL import Image, ImageOps
 
-from veri_indir import VERI
+from egitim.veri_indir import VERI
 
 
 def guvenli_oku(icerik: bytes):

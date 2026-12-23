@@ -5,10 +5,10 @@ import numpy as np
 import pandas as pd
 from matplotlib.ticker import FuncFormatter
 
-from performans import KLASOR, SONUCLAR, kart_listesi
-from aday_filtre import hata_bul_filtreli
-from goruntu_isleme import cift_oku
-from veri_hazirla import etiketleri_oku
+from testler.performans import KLASOR, SONUCLAR, kart_listesi
+from kart.aday_filtre import hata_bul_filtreli
+from kart.goruntu_isleme import cift_oku
+from egitim.veri_hazirla import etiketleri_oku
 
 LACIVERT = "#143451"
 YESIL = "#00786F"
