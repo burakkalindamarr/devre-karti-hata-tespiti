@@ -156,8 +156,7 @@ nav a:hover,.icon:enabled:hover,.sekme button:enabled:hover,.zoom button:enabled
 .arama { display:flex; align-items:center; gap:9px; border:1px solid #35404c; border-radius:9px; background:#10151b; color:var(--weak); margin:17px 0; padding:0 12px }
 .arama input { height:40px; outline:0; width:100%; color:white; font-size:13px }
 .arama:focus-within,.dosya.ustu,.dosya:focus-within,.dosya:hover,.ornek[aria-pressed=true],.ornek:hover { border-color:var(--accent); background:#142629 }
-.ornekler { display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); gap:12px }
-.modal .ornekler { grid-template-columns:repeat(3,minmax(0,1fr)) }
+.ornekler { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px }
 .ornek { overflow:hidden; text-align:left; border:1px solid #303945; background:#10151b; border-radius:11px }
 .ornek img { width:100%; height:118px; object-fit:cover; opacity:.83 }
 .modal .ornek img { height:clamp(65px,12vh,125px) }
@@ -173,7 +172,14 @@ nav a:hover,.icon:enabled:hover,.sekme button:enabled:hover,.zoom button:enabled
 .bos svg { color:var(--accent) }
 .uyari { background:#ffbc5510; color:#ffcc85; border:1px solid #ffbc5533; border-radius:10px; padding:14px; margin:16px 0 }
 
-/* İşlem adımları, genel bakış ve test sonuçları */
+/* Son analizler */
+.gecmis { width:min(490px,94vw) }
+.gecmis .satir { height:72px; padding:0 10px; gap:12px; text-align:left }
+.gecmis .satir img { width:46px; height:46px; object-fit:cover; border-radius:7px }
+.gecmis .satir[aria-current] { background:#4de4c10c; border-radius:9px }
+.gecmis-aktif { color:var(--accent); font-size:12px }
+
+/* İşlem adımları ve test sonuçları */
 .sayfa { display:flex; flex-direction:column; gap:20px }
 .adim-grid { align-items:start }
 .zemin img { max-width:calc(100% - 40px); max-height:calc(var(--height) - 188px); object-fit:contain; margin:23px 0 }
@@ -188,7 +194,6 @@ nav a:hover,.icon:enabled:hover,.sekme button:enabled:hover,.zoom button:enabled
 .istatistik .panel { display:flex; flex-direction:column; align-items:flex-start; gap:6px; padding:var(--pad); color:#c6d0dd }
 .istatistik b { color:white; font-size:28px; letter-spacing:-.04em; font-variant-numeric:tabular-nums }
 .istatistik .panel:last-child b { color:var(--accent) }
-.icerik>.satir { padding:0 5px; margin-top:12px }
 .tablo,.grafik { overflow:auto; margin-top:20px; width:100% }
 .grafik svg { width:100%; min-width:625px; max-height:345px; font-size:11px; fill:var(--weak) }
 .tablo table { width:100%; text-align:right; white-space:nowrap; font-variant-numeric:tabular-nums; font-size:13px }
@@ -232,7 +237,6 @@ nav a:hover,.icon:enabled:hover,.sekme button:enabled:hover,.zoom button:enabled
   .analiz-grid,.adim-grid { grid-template-columns:minmax(0,1fr) 365px; gap:15px }
   .ozet { gap:20px }
   .satir { font-size:13px; gap:9px }
-  .ornekler { grid-template-columns:repeat(3,minmax(0,1fr)) }
   .sekme button { padding-inline:10px }
   .viewer-tools { padding-inline:12px }
   .viewer-status { padding-inline:10px; font-size:11px }
@@ -247,6 +251,7 @@ nav a:hover,.icon:enabled:hover,.sekme button:enabled:hover,.zoom button:enabled
 }
 @media(max-width:900px) {
   .kapsayici { width:min(94%,770px) }
+  .baslik { flex-wrap:wrap }
   .analiz-grid,.adim-grid { display:flex; flex-direction:column; height:auto; align-items:stretch }
   .viewer { height:min(calc(94vw + 120px),780px) }
   .sag { display:grid; grid-template-columns:.85fr 1.15fr; align-items:stretch; gap:14px }
@@ -263,7 +268,7 @@ nav a:hover,.icon:enabled:hover,.sekme button:enabled:hover,.zoom button:enabled
   .ust .kapsayici { flex-wrap:wrap; padding-top:11px; gap:4px }
   nav { width:100%; order:3; justify-content:space-between; height:45px; gap:8px; overflow-x:auto; scrollbar-width:none }
   nav a { justify-content:center; font-size:12px }
-  .baslik { flex-wrap:wrap; padding:19px 0; gap:14px }
+  .baslik { padding:19px 0; gap:14px }
   .sag { display:flex }
   .ozet { flex-direction:row; gap:7%; justify-content:center }
   .halka { width:38%; max-width:136px }
@@ -280,7 +285,7 @@ nav a:hover,.icon:enabled:hover,.sekme button:enabled:hover,.zoom button:enabled
   h3 { font-size:16px }
   .altbaslik { font-size:12px; margin-top:3px }
   .btn { padding:0 12px; font-size:13px; height:39px; gap:7px }
-  .eylemler { width:100%; gap:10px }
+  .eylemler { width:100%; gap:10px; flex-wrap:wrap }
   .eylemler>.btn,.eylemler>.rapor { flex:1 }
   .rapor>.btn { width:100% }
   .viewer-tools { flex-wrap:wrap; padding:10px; gap:4px }
@@ -302,7 +307,7 @@ nav a:hover,.icon:enabled:hover,.sekme button:enabled:hover,.zoom button:enabled
   .satir .mono { font-size:11px }
   .istatistik b { font-size:23px }
   .istatistik .panel { padding:13px; font-size:13px }
-  .ornekler,.modal .ornekler { grid-template-columns:repeat(2,minmax(0,1fr)); gap:9px }
+  .ornekler { grid-template-columns:repeat(2,minmax(0,1fr)); gap:9px }
   .ornek div { padding:6px 9px }
   .ornek strong { font-size:12px }
   .dosya { min-height:128px }
@@ -338,10 +343,5 @@ nav a:hover,.icon:enabled:hover,.sekme button:enabled:hover,.zoom button:enabled
 .hazirlik-listesi dd { text-align:right; font-size:12px; font-family:var(--mono) }
 
 .adim-listesi button { height:clamp(34px,4.5vh,50px) }
-.deney-resim { position:relative; width:min(100%,55vh); margin:18px auto }
-.deney-resim svg { position:absolute; inset:0; width:100%; height:100%; cursor:pointer }
-.deney-liste { max-height:52vh; overflow:auto }
-.deney-liste button { display:flex; width:100%; align-items:center; justify-content:space-between; padding:12px 6px; gap:8px; border-top:1px solid var(--line); text-align:left; font-size:13px }
-.deney-liste button:hover,.deney-liste button[aria-pressed=true] { background:#4de4c115 }
 @media(max-width:1150px){nav{gap:12px}nav svg{display:none}}
 @media(max-width:620px){nav a{font-size:10px}nav{gap:8px}}

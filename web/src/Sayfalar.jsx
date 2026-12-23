@@ -1,46 +1,28 @@
 import React, { useState } from 'react'
 import { ArrowRight, ChevronLeft, ChevronRight, Download } from 'lucide-react'
-import { Uyari, Sekmeler, sayi, oran, renk, iki, indir, kaynak } from './ortak'
-import { Ornek, ornekler } from './YeniAnaliz'
+import { Modal, Uyari, Sekmeler, sayi, oran, renk, iki, indir, kaynak } from './ortak'
 
-export function Genel({ gecmis, goster, analiz, perf, kartlar }) {
+export function SonAnalizler({ gecmis, goster, kapat }) {
   return (
-    <div className="sayfa">
-      {perf && <Istatistik perf={perf} />}
-      <section className="panel icerik">
-        <div className="flex items-center justify-between">
-          <h3>Son analizler</h3>
-          <span className="kucuk">Bu oturum</span>
-        </div>
-        {gecmis.map((k) => (
-          <button key={k.no} className="satir" onClick={() => goster(k)}>
-            <img className="w-11 rounded-md" src={k.hazirlik ? k.goruntuler.kontrol : k.renkler.kontrol} alt="" />
-            <strong className="mono">#{k.no}</strong>
-            <span className="muted hidden sm:block">{kaynak(k)}</span>
-            <span className="ml-auto">{k.bulgular.length} bölge</span>
-            <ChevronRight size={17} />
-          </button>
-        ))}
-        {!gecmis.length && <div className="bos">Henüz kayıt yok.</div>}
-      </section>
-      {!!kartlar.length && (
-        <section className="panel icerik">
-          <h3>Örnek kartlar</h3>
-          <p className="muted mt-1 mb-5">İncelemek için bir DeepPCB kartı seç.</p>
-          <div className="ornekler">
-            {ornekler(kartlar)
-              .slice(0, 6)
-              .map((k) => (
-                <Ornek kart={k} key={k.no} sec={analiz} />
-              ))}
-          </div>
-        </section>
-      )}
-      <a className="btn self-end" href="#performans">
-        Test sonuçlarını incele
-        <ArrowRight />
-      </a>
-    </div>
+    <Modal baslik="Son analizler" kapat={kapat} className="gecmis">
+      <p className="kucuk mb-2">Bu sekmede açtığın son 5 kart burada görünür. Sayfayı yenileyince liste sıfırlanır.</p>
+      {gecmis.map((kart, i) => (
+        <button
+          key={kart.no}
+          className="satir"
+          aria-current={i === 0 ? 'true' : undefined}
+          onClick={() => (i === 0 ? kapat() : goster(kart))}
+        >
+          <img src={kart.hazirlik ? kart.goruntuler.kontrol : kart.renkler.kontrol} alt="" />
+          <span className="flex flex-col items-start">
+            <strong className="mono">#{kart.no}</strong>
+            <span className="kucuk">{kaynak(kart)}</span>
+          </span>
+          <span className="ml-auto muted">{kart.bulgular.length} bölge</span>
+          {i === 0 ? <span className="gecmis-aktif">Açık</span> : <ChevronRight size={16} />}
+        </button>
+      ))}
+    </Modal>
   )
 }
 

@@ -34,7 +34,8 @@ Kurulumdan sonra her açılışta `python uygulama.py` komutunu çalıştırın 
 **Yeni analiz** bölümünden örnek seçin veya aynı kartın sağlam ve kontrol görüntülerini yükleyin.
 İki görüntünün kadrajı ve en-boy oranı aynı olmalı. Her kenar 64–4096 piksel, her PNG veya JPEG dosyası en fazla 5 MB olabilir. Hizalama sınırı 5° dönüş ve her eksende 12 piksel kaymadır.
 
-İşlem adımlarını inceleyebilir, deney ekranında eşik değerini değiştirebilir ve sonuçları HTML, PNG veya CSV olarak indirebilirsiniz. Deney ayarları yalnızca önizlemeyi etkiler.
+Kart analizi ekranındaki **Son analizler** bölümünden aynı sekmede açtığınız son 5 karta dönebilirsiniz. Sayfayı yenileyince liste sıfırlanır.
+İşlem adımlarını inceleyebilir, sonuçları HTML, PNG veya CSV olarak indirebilirsiniz. Performans sayfasında modelin test sonuçları yer alır.
 
 ## Veri ve sonuçlar
 

@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import {
-  ChartNoAxesCombined, FlaskConical,
+  ChartNoAxesCombined,
   ChevronDown,
   ChevronRight,
   ScanSearch,
@@ -11,7 +11,7 @@ import {
   FileSpreadsheet,
   Image,
   Layers,
-  LayoutDashboard,
+  History,
   LoaderCircle,
   Plus,
   ScanLine,
@@ -19,20 +19,17 @@ import {
 import '@fontsource-variable/inter'
 import '@fontsource-variable/jetbrains-mono'
 import './stil.css'
-import Deney from './Deney'
 import Analiz from './Analiz'
 import YeniAnaliz, { ornekler } from './YeniAnaliz'
-import { Adimlar, Genel, Performans } from './Sayfalar'
+import { Adimlar, Performans, SonAnalizler } from './Sayfalar'
 import { getir, indir, kartRengi, kaynak, Modal, oran, Uyari } from './ortak'
 
 const sayfalar = [
-  ['genel', 'Genel bakış', LayoutDashboard],
   ['analiz', 'Kart analizi', ScanLine],
   ['adimlar', 'İşlem adımları', Layers],
-  ['deney','Deney',FlaskConical],
   ['performans', 'Performans', ChartNoAxesCombined],
 ]
-const sayfaAdi = () => sayfalar.find(([k]) => location.hash === '#' + k) || sayfalar[1]
+const sayfaAdi = () => sayfalar.find(([k]) => location.hash === '#' + k) || sayfalar[0]
 
 function Ust({ sayfa, model, yardim }) {
   return (
@@ -307,7 +304,7 @@ function Uygulama() {
     ac(mod)
     bildir('')
   }
-  const kartSayfasi = ['analiz', 'adimlar','deney'].includes(sayfa)
+  const kartSayfasi = sayfa === 'analiz' || sayfa === 'adimlar'
   const modal = ['ornek', 'yukle'].includes(pencere)
   return (
     <>
@@ -345,14 +342,18 @@ function Uygulama() {
                   ? data
                     ? (data.bolum ? 'DeepPCB  ·  ' : '') + kaynak(data)
                     : 'Referans ve kontrol görüntülerini karşılaştır'
-                  : sayfa === 'performans'
-                    ? 'DeepPCB  ·  Bağımsız test kümesi'
-                    : 'Devre kartı hata tespiti  ·  OpenCV ve CNN'}
+                  : 'DeepPCB  ·  Bağımsız test kümesi'}
               </p>
             )}
           </div>
           <div className="eylemler">
-            {kartSayfasi && sayfa!=='deney' && <Rapor data={data} />}
+            {sayfa === 'analiz' && (
+              <button className="btn" disabled={bekle || !data} onClick={() => ac('gecmis')}>
+                <History />
+                Son analizler
+              </button>
+            )}
+            {kartSayfasi && <Rapor data={data} />}
             <button className="btn primary" disabled={bekle} onClick={() => yeni('yukle')}>
               <Plus />
               Yeni analiz
@@ -360,25 +361,19 @@ function Uygulama() {
           </div>
         </div>
         {hata && !modal && <Uyari>{hata}</Uyari>}
-        {bekle && !modal && sayfa !== 'performans' ? (
+        {!kartSayfasi ? (
+          <Performans perf={perf} hata={perfHata} />
+        ) : bekle && !modal ? (
           <div className="panel bos">
             <LoaderCircle className="animate-spin" />
             Kart inceleniyor…
           </div>
-        ) : kartSayfasi ? (
-          data ? (
-            sayfa === 'deney' ? <Deney data={data} key={data.no}/> : sayfa === 'analiz' ? (
-              <Analiz key={data.no} {...{ data, renkli, renklendir }} />
-            ) : (
-              <Adimlar data={data} />
-            )
-          ) : (
-            <div className="panel bos">Başlamak için yeni analiz aç.</div>
-          )
-        ) : sayfa === 'genel' ? (
-          <Genel {...{ gecmis, goster, analiz, perf }} kartlar={bilgi.kartlar} />
+        ) : !data ? (
+          <div className="panel bos">Başlamak için yeni analiz aç.</div>
+        ) : sayfa === 'analiz' ? (
+          <Analiz key={data.no} {...{ data, renkli, renklendir }} />
         ) : (
-          <Performans perf={perf} hata={perfHata} />
+          <Adimlar data={data} />
         )}
       </main>
       {modal && (
@@ -392,6 +387,7 @@ function Uygulama() {
           }}
         />
       )}
+      {pencere === 'gecmis' && <SonAnalizler gecmis={gecmis} goster={goster} kapat={() => ac('')} />}
       {pencere === 'hazirlik' && data?.hazirlik && <Hazirlik data={data} kapat={() => ac('')} />}
       {pencere === 'yardim' && <Yardim kapat={() => ac('')} />}
     </>

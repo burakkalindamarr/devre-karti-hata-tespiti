@@ -19,7 +19,7 @@ export function ornekler(kartlar) {
   return [...onde, ...kartlar.filter((k) => !oncelik.includes(k.no))]
 }
 
-export function Ornek({ kart, sec, aktif = false }) {
+function Ornek({ kart, sec, aktif = false }) {
   return (
     <button className="ornek" aria-pressed={aktif} onClick={() => sec(kart)}>
       <img src={'/api/onizleme/' + kart.no} alt="" />
